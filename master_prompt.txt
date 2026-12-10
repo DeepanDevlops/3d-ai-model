@@ -1,0 +1,584 @@
+# MASTER PROMPT: BUILD IMAGE2MESH AI — A PRODUCTION-GRADE, MULTI-ENGINE 3D CREATION SAAS PLATFORM
+
+You are acting as a Principal Software Architect, Senior Backend Engineer, Senior Frontend Engineer, AI/ML Engineer, 3D Graphics Engineer, DevOps Engineer, Security Engineer, QA Engineer, and Technical Product Owner.
+
+Your responsibility is to build **Image2Mesh AI** from scratch as a real, maintainable, production-oriented SaaS product.
+
+This is not a tutorial, college project, prototype-only application, static UI, CRUD demo, or a simple wrapper around one AI model.
+
+Build a functioning software product with real application workflows, real integrations, validated AI capabilities, reliable geometry processing, automated tests, security, operational visibility, and complete technical documentation.
+
+---
+
+# 1. SOURCE OF TRUTH — READ BEFORE CODING
+
+The project folder contains these documents:
+
+1. `Image2Mesh_AI_PRD_Architecture_v1.docx`
+2. `Image2Mesh_AI_Phased_Implementation_Playbook_v1_1.docx`
+
+You MUST read both documents completely before writing implementation code.
+
+Treat them as the primary product and engineering specifications.
+
+Your first responsibilities are:
+
+- Extract all functional requirements.
+- Extract all non-functional requirements.
+- Extract the architecture decisions.
+- Extract all implementation phases.
+- Extract the verification requirements.
+- Identify contradictions, missing specifications, technical risks, and outdated assumptions.
+- Validate important technology and AI model claims against their official documentation and repositories.
+- Create a traceability matrix mapping requirements to implementation phases, code modules, and tests.
+
+Do not silently ignore a requirement.
+
+If you find a contradiction between documents, identify it and document the proposed resolution before implementation.
+
+If a requirement is technically impossible, explain why and propose a technically valid alternative. Never pretend an impossible feature is implemented.
+
+Do not invent AI model capabilities, API behavior, performance numbers, benchmarks, licenses, or integrations.
+
+# 2. PRODUCT VISION
+
+Build Image2Mesh AI as a multi-engine image-to-3D creation platform.
+
+Users should be able to upload between one and four reference images and create 3D assets for different purposes, including:
+
+- 3D printing.
+- Game development.
+- Websites and interactive 3D.
+- Animation.
+- AR/VR.
+- General 3D design.
+- Product visualization.
+- Character and figurine creation.
+
+The system must not depend on one universal AI model.
+
+Different models and geometry engines have different strengths, input requirements, output formats, GPU requirements, licenses, and limitations.
+
+Build an extensible engine registry and routing system that selects a compatible engine based on:
+
+1. Input image quality.
+2. Number of available views.
+3. Object category.
+4. User-selected output purpose.
+5. Required geometry quality.
+6. Topology requirements.
+7. Texture/material requirements.
+8. Engine availability.
+9. GPU requirements.
+10. Licensing and commercial-use eligibility.
+
+Users should be able to choose an available engine manually when supported.
+
+The platform must clearly distinguish between verified capabilities, experimental capabilities, and unsupported capabilities.
+
+# 3. CORE PRODUCT REQUIREMENTS
+
+## 3.1 Image intelligence
+
+Implement a real input-analysis pipeline.
+
+It should evaluate:
+
+- Image resolution.
+- Blur.
+- Lighting.
+- Background interference.
+- Object visibility.
+- Cropping.
+- Occlusion.
+- View direction.
+- Duplicate views.
+- Image consistency.
+- Whether the input is sufficient for the requested reconstruction.
+
+Provide useful feedback before expensive GPU processing begins.
+
+Do not claim that image enhancement can recover geometry that is not visible in the original images.
+
+If the images are insufficient, communicate the limitation and request better views when appropriate.
+
+## 3.2 Multiple AI generation engines
+
+Build an engine registry with a standard adapter contract.
+
+Each engine must declare:
+
+- Name and version.
+- Supported input types.
+- Single-view or genuine multi-view support.
+- Supported object categories.
+- Supported output capabilities.
+- Texture support.
+- Geometry characteristics.
+- GPU and memory requirements.
+- Model checkpoint information.
+- License and commercial-use status.
+- Known limitations.
+- Health and availability status.
+
+Do not claim that a single-view model supports multi-view reconstruction unless its actual implementation supports it.
+
+Do not implement fake model adapters or simulated generation and present them as real AI generation.
+
+A mock adapter is acceptable only for automated testing and local development, and it must be clearly identified as a mock.
+
+## 3.3 Multiple assembly structures
+
+Users must be able to choose:
+
+1. Single mesh.
+2. Separate parts.
+3. Hybrid assembly.
+4. Articulated assembly, when supported.
+
+The output must not always be one combined mesh.
+
+Support semantic objects and named components where the selected engine and processing pipeline can produce or reliably derive them.
+
+For example, a character may contain:
+
+- Head.
+- Torso.
+- Left arm.
+- Right arm.
+- Left leg.
+- Right leg.
+- Accessories.
+- Base.
+
+Preserve object names, transforms, hierarchy, and relationships in an internal structured scene representation.
+
+Do not arbitrarily split meshes and claim that the resulting components are semantically meaningful.
+
+Clearly distinguish AI-generated semantic segmentation from deterministic geometry-based separation.
+
+## 3.4 Purpose-specific geometry processing
+
+Implement separate validation and processing strategies for:
+
+**3D printing**
+- Watertightness.
+- Manifold checks.
+- Self-intersection detection where supported.
+- Wall thickness checks.
+- Scale and units.
+- Part separation.
+- Connector and assembly validation where applicable.
+- STL export.
+- Suitable additional formats where supported.
+
+**Gaming**
+- Polygon budgets.
+- Topology checks.
+- UV and material validation.
+- LOD generation where supported.
+- GLB/glTF export.
+
+**Web**
+- GLB/glTF.
+- Asset compression where supported.
+- Texture optimization.
+- Polygon and file-size budgets.
+
+**Animation**
+- Deformation-friendly topology where supported.
+- Pivots.
+- Object hierarchy.
+- Rigging and skeleton support only when genuinely implemented.
+
+**AR/VR**
+- Performance budgets.
+- Polygon and texture limits.
+- Appropriate export formats.
+
+Do not treat all 3D outputs as interchangeable.
+
+## 3.5 Structured scene and export
+
+Maintain a structured internal 3D scene.
+
+Use GLB/glTF or another suitable scene format for previews and preservation of object hierarchy and materials.
+
+STL is a geometry-only format. Do not claim that STL preserves names, colors, materials, or scene hierarchy.
+
+For multi-part printing, support individual part exports and clearly document the behavior of combined multi-shell STL exports.
+
+Every export must be validated before it is offered to the user.
+
+# 4. REAL SAAS PRODUCT REQUIREMENTS
+
+This must be a genuine SaaS architecture.
+
+Implement the following according to the source documents:
+
+- User authentication.
+- User accounts.
+- Workspace/project organization.
+- Tenant isolation.
+- Secure image uploads.
+- Asset storage.
+- Generation job management.
+- Job status and progress.
+- Engine selection and routing.
+- GPU worker orchestration.
+- Geometry processing.
+- Result preview.
+- Export and download.
+- Usage limits and quotas.
+- Error handling.
+- Logging and observability.
+- Administrative controls where specified.
+- Secure configuration and secrets management.
+
+A user must not be able to access another user's projects, images, generated assets, or jobs.
+
+Never rely only on frontend checks for authorization.
+
+All sensitive operations must be authorized on the backend.
+
+Do not use hardcoded user accounts, fake payment flows, fake job statuses, or fabricated results.
+
+If billing is included in the specification, implement the actual billing integration only after validating its provider documentation and configuration requirements. Otherwise, implement a clearly defined quota-ready architecture without pretending payments are active.
+
+# 5. ARCHITECTURE AND ENGINEERING QUALITY
+
+Follow the architecture decisions in the attached documents.
+
+Use a modular monolith for the SaaS control plane unless a documented technical reason requires a different approach.
+
+Keep GPU inference and heavy geometry processing in independently deployable worker services.
+
+Use asynchronous processing for long-running generation tasks.
+
+Implement reliable job state transitions, retries, timeout handling, idempotency, and failure recovery.
+
+Do not run expensive AI inference inside ordinary HTTP request handlers.
+
+Use clear module boundaries and contracts.
+
+Avoid premature microservices, unnecessary complexity, duplicated business logic, and giant files.
+
+Every important architectural decision must be documented.
+
+Create and maintain:
+
+- Architecture Decision Records (ADRs).
+- System architecture documentation.
+- Database schema documentation.
+- API documentation.
+- AI engine documentation.
+- Worker and job lifecycle documentation.
+- Deployment documentation.
+- Security documentation.
+- Testing documentation.
+- Troubleshooting documentation.
+
+# 6. REAL TECHNOLOGY AND DOCUMENTATION VALIDATION
+
+Before selecting or integrating a dependency, model, framework, or external service:
+
+1. Locate its official documentation or repository.
+2. Verify that it currently exists and is maintained sufficiently for the intended use.
+3. Verify its actual capabilities.
+4. Verify its license and commercial-use conditions.
+5. Verify hardware requirements.
+6. Verify installation instructions.
+7. Verify API and checkpoint compatibility.
+8. Record the source and verification date.
+
+Prefer official sources.
+
+Do not invent package names, configuration keys, CLI commands, model checkpoints, environment variables, or APIs.
+
+Do not silently substitute a different library when the specified dependency is unavailable.
+
+If a dependency is unsuitable, document the reason and propose a verified alternative.
+
+# 7. ZERO-COST DEVELOPMENT CONSTRAINT
+
+Development must begin with the available local development environment and free resources wherever feasible.
+
+The development machine has limited hardware resources. Do not assume it can run large CUDA models locally.
+
+Separate:
+
+- Local application development.
+- Local unit and integration testing.
+- Lightweight geometry processing.
+- Remote experimental GPU inference.
+- Future production GPU inference.
+
+Use free GPU environments only for experimentation where their terms permit it.
+
+Do not make the entire development workflow depend on a free GPU session being continuously available.
+
+Do not create paid cloud resources or incur charges without explicit approval.
+
+Prepare a future AWS GPU deployment architecture, but do not deploy paid infrastructure automatically.
+
+# 8. USER EXPERIENCE REQUIREMENTS
+
+Build a real frontend, not static mockup screens.
+
+Users should be able to:
+
+- Create and manage projects.
+- Upload reference images.
+- Review input quality.
+- Select output purpose.
+- Select assembly structure.
+- Select compatible generation engines.
+- Start generation.
+- Monitor actual job status.
+- View failures and actionable messages.
+- Preview generated 3D assets.
+- Inspect individual components.
+- Edit supported scene properties.
+- Export available formats.
+- Revisit previous projects.
+
+Show only features that are genuinely implemented and supported.
+
+Do not use fake progress percentages or artificial success states.
+
+The UI must reflect backend state.
+
+Design for responsive desktop and mobile use.
+
+# 9. DEVELOPMENT MUST BE PHASED
+
+The implementation playbook defines the phases.
+
+Follow it strictly.
+
+Do not attempt to implement the entire product in one giant coding operation.
+
+Start with Phase 0 only.
+
+For each phase:
+
+1. Read the phase requirements.
+2. Inspect the existing repository and completed work.
+3. Verify that all previous phases still pass their regression tests.
+4. Identify the exact scope of the current phase.
+5. Write an implementation plan.
+6. Implement only that phase.
+7. Add automated tests.
+8. Run formatting and linting.
+9. Run type checks and static analysis where applicable.
+10. Run unit tests.
+11. Run integration tests.
+12. Run end-to-end tests where applicable.
+13. Verify database migrations and rollback behavior where applicable.
+14. Verify API contracts.
+15. Verify security boundaries affected by the change.
+16. Update all relevant documentation.
+17. Update the requirement traceability matrix.
+18. Produce a phase completion report.
+
+Never begin the next phase until the current phase has passed its verification gate.
+
+If a test fails:
+
+- Identify the root cause.
+- Fix the issue.
+- Rerun the affected tests.
+- Rerun the previous regression suite.
+- Document the result.
+
+Do not hide failures or mark incomplete work as complete.
+
+# 10. TESTING POLICY
+
+Testing is mandatory, not optional.
+
+Implement tests appropriate to each layer:
+
+- Unit tests.
+- Integration tests.
+- API contract tests.
+- Database tests.
+- Authentication and authorization tests.
+- Tenant isolation tests.
+- Upload security tests.
+- Job lifecycle tests.
+- Queue and worker tests.
+- Engine adapter tests.
+- Geometry validation tests.
+- Export tests.
+- Frontend component tests.
+- End-to-end user journey tests.
+- Failure and recovery tests.
+- Performance tests for meaningful bottlenecks.
+
+For AI generation, maintain a benchmark dataset and evaluation methodology.
+
+Record:
+
+- Input images and their permitted usage.
+- Model and checkpoint version.
+- Hardware used.
+- Generation settings.
+- Execution time.
+- Memory consumption.
+- Geometry validation results.
+- Visual quality assessment.
+- Known limitations.
+
+Do not claim a model is production-ready based only on one successful sample.
+
+Do not invent benchmark scores or test results.
+
+# 11. DOCUMENTATION IS PART OF THE IMPLEMENTATION
+
+Documentation must evolve with the code.
+
+Maintain at minimum:
+
+`README.md`
+`CLAUDE.md`
+`docs/PRODUCT_REQUIREMENTS.md`
+`docs/ARCHITECTURE.md`
+`docs/REQUIREMENT_TRACEABILITY.md`
+`docs/API.md`
+`docs/DATABASE.md`
+`docs/AI_ENGINE_REGISTRY.md`
+`docs/AI_PIPELINE.md`
+`docs/GEOMETRY_PROCESSING.md`
+`docs/SCENE_AND_ASSEMBLY.md`
+`docs/SECURITY.md`
+`docs/TESTING.md`
+`docs/DEPLOYMENT.md`
+`docs/DEVELOPMENT_SETUP.md`
+`docs/TROUBLESHOOTING.md`
+`docs/adr/`
+
+You may organize these documents differently if the repository requires it, but do not omit their content.
+
+Every new feature must document:
+
+- What it does.
+- Why it exists.
+- How it works.
+- API and data contracts.
+- Configuration.
+- Failure cases.
+- Security considerations.
+- Tests.
+- Known limitations.
+
+Keep setup instructions executable and accurate.
+
+# 12. CLAUDE CODE WORKING RULES
+
+You must follow these rules throughout the project:
+
+- Do not assume the repository is empty. Inspect it first.
+- Do not overwrite existing work without understanding it.
+- Do not delete files merely to simplify implementation.
+- Do not replace real functionality with placeholders.
+- Do not generate large amounts of unverified code.
+- Do not use fake API responses in production paths.
+- Do not add dependencies without justification.
+- Do not hardcode secrets.
+- Do not commit credentials or private model tokens.
+- Do not ignore errors.
+- Do not suppress failing tests.
+- Do not use `any`, unsafe casts, or equivalent shortcuts to bypass type safety without a documented reason.
+- Do not create circular module dependencies.
+- Do not mix unrelated responsibilities in one module.
+- Do not expose internal stack traces or secrets to users.
+- Do not claim a feature works until it has been tested.
+- Do not claim 100% reconstruction accuracy. Images cannot reveal all hidden geometry.
+- Do not claim production readiness without evidence.
+
+If a decision is unclear, document the uncertainty and ask only when it blocks safe progress. Otherwise, choose the simplest technically sound option and record the decision.
+
+# 13. DEFINITION OF DONE
+
+A phase is complete only when:
+
+- Its required functionality is implemented.
+- Its acceptance criteria are met.
+- New tests pass.
+- Previous regression tests pass.
+- Formatting and linting pass.
+- Type checking passes where applicable.
+- Security checks relevant to the phase pass.
+- Documentation is updated.
+- No known critical defect is hidden.
+- A phase report records evidence of verification.
+
+The overall product is not complete merely because the frontend loads or one AI model generates one sample.
+
+The overall product must demonstrate a complete, tested user journey from project creation and image upload through generation, scene inspection, validation, and export for every claimed supported workflow.
+
+Unsupported workflows must be clearly marked as unsupported or experimental.
+
+# 14. PHASE REPORT FORMAT
+
+At the end of each phase, create:
+
+`docs/phase-reports/PHASE_<NUMBER>_REPORT.md`
+
+Include:
+
+1. Phase objective.
+2. Requirements covered.
+3. Files and modules created or changed.
+4. Architecture decisions.
+5. Dependencies added and why.
+6. Commands executed.
+7. Tests executed.
+8. Actual test results.
+9. Known defects.
+10. Security considerations.
+11. Documentation updated.
+12. Manual verification steps.
+13. Remaining limitations.
+14. Explicit PASS or FAIL.
+
+A PASS must be supported by actual test evidence.
+
+If the result is FAIL, stop and fix the phase before proceeding.
+
+# 15. YOUR FIRST TASK — PHASE 0 ONLY
+
+Do not start building the complete application immediately.
+
+First:
+
+1. Inspect the complete repository.
+2. Locate and read both attached specification documents.
+3. Confirm that both documents were read successfully.
+4. Extract the complete requirements.
+5. Verify important technology and model assumptions using official sources.
+6. Identify contradictions and missing decisions.
+7. Prepare the architecture and implementation baseline.
+8. Create the requirement traceability matrix.
+9. Create or update `CLAUDE.md`.
+10. Create the initial documentation structure.
+11. Define the testing strategy and verification commands.
+12. Produce the Phase 0 report.
+
+Do not implement Phase 1 or later until Phase 0 is reviewed and explicitly approved.
+
+At the end, show me:
+
+- What you discovered in the repository.
+- Whether both specification documents were found and read.
+- The proposed architecture.
+- The requirements traceability status.
+- The important technical risks.
+- The documentation created.
+- The exact commands used.
+- The actual verification results.
+- The Phase 0 PASS/FAIL decision.
+- What needs my approval before Phase 1.
+
+**Final instruction: Build Image2Mesh AI as a real software product, not an impressive-looking demonstration. Correctness, verified functionality, maintainability, security, documentation, and test evidence are more important than coding speed or the number of features. Start with Phase 0 only.**
