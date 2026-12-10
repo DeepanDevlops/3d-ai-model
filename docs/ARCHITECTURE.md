@@ -88,3 +88,15 @@ See `phase-reports/PHASE_0_REPORT.md` §Risks.
 | Boundaries | `tests/architecture/test_boundaries.py` enforces §2 rules and "no DB driver in workers" | — |
 
 Worker liveness is a Redis key per worker with a TTL (`image2mesh:worker:<kind>:<id>`). A stopped worker disappears within the TTL. Job leases will live in PostgreSQL (ADR-0004), not in these keys.
+
+## 10. What Phase 2 added
+| Module (`apps/api/src/image2mesh_api/modules/`) | Owns | Public surface used by others |
+|---|---|---|
+| `identity` | users, sessions, email tokens; register/verify/login/reset | `service.Authenticated`, `deps.CurrentUser`, `schemas.normalize_email` |
+| `workspaces` | workspaces, members, invitations; **the authorization gate** `require()` and the permission table | `service.require/create_workspace`, `roles.Action/Role` |
+| `projects` | projects | — |
+| `audit` | append-only audit events | `service.record()` |
+
+Shared infrastructure outside the modules: `db.py` (engine and a per-request `UnitOfWork` that commits explicitly and sends mail only after commit), `tokens.py`, `ratelimit.py`, `csrf.py`, `mail.py`, `pagination.py`. The architecture test enforces that modules use one another only through `service`, `deps`, `roles` and `schemas`, and never import the app.
+
+Request path for a project read: cookie → `deps.current_user` (session lookup by token hash) → `projects.service.get` → load project (not deleted) → `workspaces.service.require(project.workspace_id, user, VIEW)` → 404 if not a member. Every write appends an audit event in the same transaction.

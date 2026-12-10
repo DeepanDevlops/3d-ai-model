@@ -1,8 +1,8 @@
 # Image2Mesh AI — Engineering Rules for Claude Code
 
 ## Current state
-- **Phase 1 (monorepo skeleton) is implemented. See `docs/phase-reports/PHASE_1_REPORT.md`.** Do not start Phase 2 until the user explicitly approves it.
-- Only platform plumbing exists: health endpoints, logging, contracts, worker heartbeats, a `mock-cube` dev adapter and read-only mesh inspection. No product features yet.
+- **Phase 2 (identity, workspaces, projects, tenant isolation) is implemented. See `docs/phase-reports/PHASE_2_REPORT.md`.** Do not start Phase 3 until the user explicitly approves it.
+- The API has auth, workspaces, roles, invitations, projects and audit. No uploads, jobs or AI yet. No web UI for accounts yet (D-34).
 - The sources of truth are `Image2Mesh_AI_PRD_Architecture_v1.docx` (PRD), `Image2Mesh_AI_Phased_Implementation_Playbook_v1_1.docx` (Playbook) and `master_prompt.txt`. Where they conflict, follow the resolutions in `docs/DECISIONS.md`.
 
 ## Product goal
@@ -45,6 +45,9 @@ A multi-tenant image-to-3D SaaS that takes 1–4 labelled reference images and p
 - Setup: `bash scripts/dev-setup.sh`
 - Run a service: `bash scripts/dev.sh deps|api|inference|geometry|web`
 - **Regression suite (run before and after every change): `bash scripts/verify.sh`** (`--no-integration` skips Docker)
+- Database: `bash scripts/dev.sh migrate`. New tables go in a module's `models.py`, then `alembic revision --autogenerate` (review it by hand). Never edit an applied revision.
+- **Any new route that takes a resource id must be added to `apps/api/tests/test_tenant_isolation_integration.py`** (a coverage test enforces this). Authorize through `workspaces.service.require()`; answer 404 for foreign resources.
+- Modules use each other only via `service`, `deps`, `roles` and `schemas` (architecture test).
 - After changing contracts or API routes: `.venv/bin/python scripts/export_schemas.py && .venv/bin/python scripts/export_openapi.py`
 - Workers hold no DB credentials (D-22). Local PostgreSQL is on host port 5433 (D-23).
 

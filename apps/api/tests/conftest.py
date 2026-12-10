@@ -1,14 +1,21 @@
 from __future__ import annotations
 
+import os
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 
+import psycopg
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
+from redis import Redis
 
 from image2mesh_api.config import Settings
 from image2mesh_api.main import create_app
 from image2mesh_contracts import WorkerKind
+
+from .apiclient import MemoryMailer
 
 
 @dataclass
@@ -46,4 +53,58 @@ def probes() -> FakeProbes:
 
 @pytest.fixture
 def client(probes: FakeProbes) -> TestClient:
-    return TestClient(create_app(make_settings(), probes), raise_server_exceptions=False)
+    app = create_app(make_settings(), probes, mailer=MemoryMailer(), rate_limiter=NoLimits())
+    return TestClient(app, raise_server_exceptions=False)
+
+
+class NoLimits:
+    """Unit tests never reach a rate-limited endpoint; this keeps them free of Redis."""
+
+    def hit(self, limit: object, subject: str) -> None:
+        del limit, subject
+
+
+# --------------------------------------------------------------------------- integration
+# Integration fixtures need the compose PostgreSQL and Redis. DATABASE_URL points at the server;
+# tests run in their own database (image2mesh_test), recreated and migrated once per session.
+
+TEST_DATABASE = "image2mesh_test"
+
+
+@pytest.fixture(scope="session")
+def migrated_db_url() -> str:
+    from .dbtools import recreate_database, upgrade  # noqa: PLC0415 - integration-only imports
+
+    url = recreate_database(os.environ["DATABASE_URL"], TEST_DATABASE)
+    upgrade(url)
+    return url
+
+
+@pytest.fixture
+def clean_state(migrated_db_url: str) -> Iterator[str]:
+    from image2mesh_api.models_registry import Base  # noqa: PLC0415
+
+    tables = ", ".join(f'"{t.name}"' for t in Base.metadata.sorted_tables)
+    with psycopg.connect(migrated_db_url, autocommit=True) as conn:
+        conn.execute(f"TRUNCATE {tables} CASCADE")
+    redis = Redis.from_url(os.environ["REDIS_URL"])
+    redis.flushdb()
+    redis.close()
+    yield migrated_db_url
+
+
+@pytest.fixture
+def mailer() -> MemoryMailer:
+    return MemoryMailer()
+
+
+@pytest.fixture
+def app(clean_state: str, mailer: MemoryMailer) -> Iterator[FastAPI]:
+    settings = make_settings(
+        database_url=SecretStr(clean_state),
+        redis_url=SecretStr(os.environ["REDIS_URL"]),
+        cors_allowed_origins=["http://localhost:3000"],
+    )
+    application = create_app(settings, FakeProbes(), mailer=mailer)
+    with TestClient(application):  # runs lifespan so the engine is disposed afterwards
+        yield application

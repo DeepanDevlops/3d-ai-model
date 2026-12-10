@@ -1,5 +1,21 @@
 # Changelog
 
+## [Phase 2] — 2026-12-10
+### Added
+- Database layer (SQLAlchemy 2.0.59, Alembic 1.20.1) and migration `0001`: users, sessions, email tokens, workspaces, members, invitations, projects, append-only audit events.
+- Auth API: register, email verification (and resend), login/logout, me, session list/revoke, password reset, password change. argon2id hashing (argon2-cffi 25.1.0).
+- Workspaces with owner/admin/member roles, permission table, email invitations, role changes and member removal.
+- Projects: create, list (cursor pagination), read, rename, archive/restore, delete (soft, audited).
+- CSRF origin guard, Redis rate limits on auth endpoints (fail closed), development mail sink.
+- Tests: tenant isolation suite with route coverage, auth, roles and projects, migration round trip, security units. Smoke test now migrates a fresh DB and runs a real auth flow.
+- `scripts/dev.sh migrate`, `scripts/smoke_auth.py`. Decisions D-26 to D-34.
+### Changed
+- The API refuses to start with `APP_ENV=production` until a mail provider is configured (D-30).
+- Architecture test enforces module public surfaces.
+### Fixed
+- Dev mail sink used quoted-printable encoding, which split long one-time links; now 8bit.
+- `*.egg-info/` build metadata was tracked by git; now ignored and removed from the index.
+
 ## [Phase 1] — 2026-12-10
 ### Added
 - Monorepo skeleton: `apps/api` (FastAPI), `apps/web` (Next.js 16.5), `workers/inference`, `workers/geometry`, `packages/contracts`, `packages/common`, `infra/docker` (PostgreSQL 18, Redis 8), `infra/aws` (placeholder).

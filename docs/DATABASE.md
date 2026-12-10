@@ -1,15 +1,37 @@
-# Database (planned — not implemented)
+# Database (data model)
 
-PostgreSQL is the source of truth (ADR-0004). Binaries live in object storage and never in DB large objects. Schema changes go through migrations only (tool chosen and verified in Phase 1; Alembic is the expected candidate for FastAPI and must be confirmed). Every migration needs a tested downgrade or a documented forward-only reason.
+This is the playbook's DATA_MODEL document. PostgreSQL is the source of truth (ADR-0004). Binary data lives in object storage, never in database large objects. Schema changes are made only through Alembic migrations in `apps/api/migrations/` (D-33).
 
-## Entities (PRD §9, extended by PB)
+## Migrations
+| Revision | Phase | Contents |
+|---|---|---|
+| `0001` | 2 | users, auth_sessions, email_tokens, workspaces, workspace_members, workspace_invitations, projects, audit_events, plus the audit append-only trigger |
+
+Commands:
+```bash
+bash scripts/dev.sh migrate
+```
+For a downgrade in development only: `.venv/bin/alembic -c apps/api/alembic.ini downgrade -1`. Alembic reads `DATABASE_URL`; the URL is never stored in `alembic.ini`.
+
+**Rollback strategy (D-33).** Every revision has a working downgrade, and CI proves it: `test_migrations_integration.py` migrates empty→head, checks for no drift between models and schema, downgrades to base (no tables or functions left) and upgrades again. In production, rollback means **forward-fix**: back up before each migration and ship a corrective revision. Downgrades in production are a last resort because they can drop data. The backup/restore drill is part of Phase 11.
+
+## Implemented tables (Phase 2)
+| Table | Key columns | Constraints and notes |
+|---|---|---|
+| `users` | id (uuid), email, password_hash (argon2id), status, email_verified_at | `email` unique and lowercase (CHECK). status ∈ active, disabled |
+| `auth_sessions` | id, user_id, token_hash (sha256), expires_at, revoked_at, last_seen_at, user_agent | token_hash unique. No IP stored (D-27). Cascades with the user. |
+| `email_tokens` | id, user_id, purpose, token_hash, expires_at, used_at | purpose ∈ verify_email, reset_password. Single-use; only the newest per purpose is valid. |
+| `workspaces` | id, name, status, created_by | name not blank. status ∈ active |
+| `workspace_members` | (workspace_id, user_id) PK, role | role ∈ owner, admin, member. **Partial unique index: one owner per workspace** |
+| `workspace_invitations` | id, workspace_id, email, role, token_hash, expires_at, accepted_at, revoked_at | role ∈ admin, member. Email lowercase. Single-use, bound to the email |
+| `projects` | id, workspace_id, name, status, created_by, archived_at, deleted_at | status ∈ active, archived, deleted. archived ⇒ archived_at set; deleted ⇒ deleted_at set. FK to workspace is RESTRICT. Partial listing index (workspace_id, created_at DESC, id DESC) excludes deleted rows. |
+| `audit_events` | id, created_at, action, actor_user_id, workspace_id, target_type, target_id, request_id, details (jsonb) | **Append-only: a trigger rejects UPDATE and DELETE** (tested). No foreign keys, so records outlive what they mention. `details` holds ids and enum values only. |
+
+All primary keys are random UUIDv4, so ids reveal nothing about other tenants' row counts or creation order. Constraint names follow a fixed naming convention (`apps/api/src/image2mesh_api/db.py`).
+
+## Planned entities (PRD §9, extended by PB)
 | Entity | Key fields | Phase |
 |---|---|---|
-| user | id, email (unique, normalized), password_hash, status, email_verified_at, created_at | 2 |
-| session | id, user_id, created_at, expires_at, revoked_at, ip/ua (minimal) | 2 |
-| workspace | id, owner_id, name, plan_id, limits, status | 2 |
-| workspace_member | workspace_id, user_id, role ∈ {owner, admin, member}, invited_at | 2 |
-| project | id, workspace_id, name, subject_type, status, created_at, archived_at, deleted_at | 2 |
 | asset | id, workspace_id, project_id, type (source_image, normalized_image, raw_mesh, derived_mesh, preview, stl, manifest…), object_key, checksum, size, mime, parent_asset_id, retention_until | 3 |
 | input_view | id, project_id, asset_id, view_role, sequence, qa_json | 3 |
 | model_registry | id, model_id, version, adapter, capabilities_json, resource_profile, license_id, commercial_eligibility, capability_status, is_mock, enabled, health | 4 |
@@ -18,11 +40,19 @@ PostgreSQL is the source of truth (ADR-0004). Binaries live in object storage an
 | quality_report | id, job_id, mesh_asset_id, triangle_count, bounds_mm, watertight, manifold, components, warnings_json, score_version | 4B/7 |
 | scene_revision | id, scene_id, revision, document_json (assembly contract), created_by, created_at | 8 |
 | usage_ledger | id, workspace_id, job_id, metric, quantity, unit, event_time, idempotency key | 11 (basic in 4B) |
-| audit_event | id, actor_id, workspace_id, action, target, metadata, created_at (append-only) | 2 |
+| project.subject_type | allowed values depend on D-16 | after D-16 (D-32) |
 
 ## Integrity rules
-- Every tenant-owned row carries `workspace_id`. Repositories require it as a parameter, which is tested in Phase 2.
-- `UNIQUE(workspace_id, idempotency_key)` on generation_job.
+- Every tenant-owned row carries `workspace_id`. Every service lookup is scoped through `workspaces.service.require()` (tested by the tenant isolation suite).
+- `UNIQUE(workspace_id, idempotency_key)` on generation_job (4B).
 - Job status transitions are validated in code **and** by a DB constraint or trigger on allowed transitions (decided in Phase 4B).
-- `UNIQUE(project_id, view_role)` on active input views.
-- Audit events are never updated or deleted by application roles.
+- `UNIQUE(project_id, view_role)` on active input views (3).
+- Audit events cannot be updated or deleted (trigger, Phase 2). In production the application role will also get INSERT/SELECT only on this table (Phase 11). Tests truncate it between cases, which the trigger allows because TRUNCATE is not a row operation.
+
+## Local databases
+| Database | Used by |
+|---|---|
+| `image2mesh` | development (`scripts/dev.sh`) |
+| `image2mesh_test` | integration tests (recreated each run) |
+| `image2mesh_migration_test` | migration round-trip test |
+| `image2mesh_smoke` | `verify.sh` smoke step |

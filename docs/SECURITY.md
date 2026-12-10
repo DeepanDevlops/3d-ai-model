@@ -21,6 +21,18 @@ Untrusted images (parser exploits, decompression bombs), untrusted model output 
 ## Agent rules
 Claude Code must not change model licences, security boundaries or retention policy without explicit user review (PRD §15.1).
 
+## Phase 2 state
+- **Tenant isolation (SEC-01, FR-002): PASS.** `apps/api/tests/test_tenant_isolation_integration.py` sends 16 cross-tenant request types × 3 project states (active, archived, deleted). Every one returns 404, identical (body and header names) to the response for random ids. The victim's data and audit log are unchanged afterwards. A route-coverage test fails if a new id-bearing route is not added to the suite, and every non-public route must return 401 anonymously. Two deliberate code mutations (dropping the membership check, and answering 403 for foreign workspaces) were each caught by the suite (10 and 42 failures).
+- Authorization is one server-side gate, `workspaces.service.require()`, driven by the permission table in `modules/workspaces/roles.py`.
+- Passwords: argon2id (RFC 9106 profile, rehashed on login if parameters change), 12–128 characters. Session, email and invitation tokens: 256-bit random, stored only as SHA-256 (tested by scanning DB rows for the cookie and password).
+- Sessions: opaque, revocable, 7-day absolute expiry. Logout, password reset (all sessions) and password change (other sessions) revoke them. Disabled users are locked out at once.
+- CSRF: SameSite=Lax plus an Origin / Sec-Fetch-Site check (D-27).
+- Enumeration resistance for accounts (D-28) and memberships (D-29), including equal hashing work on register.
+- Rate limits on every unauthenticated auth endpoint, failing closed (SEC-05 partial; per-user API quotas come in Phase 11).
+- Audit: 15 action types, written in the same transaction as the change. Append-only, enforced by a trigger (tested).
+- The API refuses to start in production with the development mail sink (D-30).
+- Known limits: rate limits trust the direct peer IP only (D-27); no MFA or social login; response timing is equalised for login and register, but not measured statistically.
+
 ## Phase 1 state
 - Runtime surface: two unauthenticated health endpoints. They return component status words only (`ok`/`degraded`/`down`, "unreachable"), never connection strings or exception text. An integration test checks that DB credentials are not echoed.
 - Unhandled errors return `INTERNAL_ERROR` with a request id. Stack traces stay in server logs (tested).

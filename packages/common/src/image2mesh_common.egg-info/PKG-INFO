@@ -1,7 +1,0 @@
-Metadata-Version: 2.4
-Name: image2mesh-common
-Version: 0.1.0
-Summary: Small shared runtime helpers (structured logging, worker heartbeats). No business logic.
-Requires-Python: >=3.10
-Requires-Dist: image2mesh-contracts
-Requires-Dist: redis<9,>=8.1

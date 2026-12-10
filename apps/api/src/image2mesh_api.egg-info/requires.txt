@@ -1,8 +1,0 @@
-image2mesh-contracts
-image2mesh-common
-fastapi<0.163,>=0.162
-uvicorn[standard]<0.55,>=0.54
-pydantic<3,>=2.14
-pydantic-settings<3,>=2.15
-psycopg[binary]<4,>=3.3
-redis<9,>=8.1

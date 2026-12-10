@@ -1,5 +1,0 @@
-image2mesh-contracts
-image2mesh-common
-pydantic<3,>=2.14
-pydantic-settings<3,>=2.15
-redis<9,>=8.1

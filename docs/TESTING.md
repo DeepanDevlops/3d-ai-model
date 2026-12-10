@@ -17,7 +17,9 @@ Use `--no-integration` to skip Docker. Every phase runs it before and after its 
 | Repository hygiene | no env files, keys, weights, meshes outside fixtures, or files over 5 MB would be committed | 1 |
 | Integration | `pytest -m integration` against compose PostgreSQL and Redis | 1 |
 | Web build | `next build` | 1 |
-| Smoke | Loads `.env.example`. Starts API, both workers and web as separate processes. Checks readiness sees both workers, the page renders live status, workers' `--check` passes, production refuses mocks, and all ports are released afterwards. | 1 |
+| Tenant isolation | `apps/api/tests/test_tenant_isolation_integration.py` (part of integration) | 2 |
+| Migrations | `apps/api/tests/test_migrations_integration.py`: empty→head, no drift, →base, →head | 2 |
+| Smoke | Loads `.env.example`. Migrates a fresh database with `alembic upgrade head` and runs `scripts/smoke_auth.py` (register, email link from the dev mail sink, login, project, CSRF refusal, logout). Starts API, both workers and web as separate processes. Checks readiness sees both workers, the page renders live status, workers' `--check` passes, production refuses mocks, and all ports are released afterwards. | 1 |
 
 ## Tools (pinned in Phase 1)
 | Layer | Tool |
@@ -32,6 +34,7 @@ Use `--no-integration` to skip Docker. Every phase runs it before and after its 
 ## Test layout
 - `packages/*/tests`, `apps/api/tests`, `workers/*/tests`: unit tests, plus `*_integration.py` marked `integration`.
 - `apps/web/src/**/*.test.ts(x)`: web unit and component tests.
+- API integration tests run in their own database (`image2mesh_test`), migrated once per session and truncated before each test, with Redis DB 15 flushed. Helpers: `apps/api/tests/apiclient.py` (users with separate cookie jars, in-memory mailer) and `dbtools.py`.
 - `tests/architecture`: cross-package rules. `tests/fixtures`: small committed fixtures. `tests/benchmark`, `tests/e2e`: later phases.
 
 ## Mandatory test themes (PRD §15.1, MP §10)

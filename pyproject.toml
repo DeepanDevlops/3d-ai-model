@@ -15,6 +15,11 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101", "ANN", "PLR2004", "S105", "S106"]
 
+[tool.ruff.lint.pylint]
+# FastAPI handlers and keyword-only service calls carry several injected parameters.
+# Positional arguments stay capped at 5 (PLR0917).
+max-args = 8
+
 [tool.ruff.lint.isort]
 known-first-party = ["image2mesh_contracts", "image2mesh_common", "image2mesh_api", "image2mesh_inference", "image2mesh_geometry"]
 

@@ -23,6 +23,9 @@ This creates `.venv/` with all Python packages installed in editable mode, runs 
 bash scripts/dev.sh deps
 ```
 ```bash
+bash scripts/dev.sh migrate
+```
+```bash
 bash scripts/dev.sh api
 ```
 ```bash
@@ -36,6 +39,7 @@ bash scripts/dev.sh web
 ```
 - Web: http://127.0.0.1:3000 shows live system status read from the API.
 - API: http://127.0.0.1:8000/api/v1/health/ready, with interactive docs at http://127.0.0.1:8000/api/docs (disabled when `APP_ENV=production`).
+- Accounts: register at `POST /api/v1/auth/register`. The verification email lands in `.devmail/` as an `.eml` file; POST its token to `/api/v1/auth/verify-email`, then log in. The interactive docs at `/api/docs` are the easiest client until the web screens exist (D-34).
 - Each service starts and stops on its own. Readiness reports a worker as `degraded` until its heartbeat arrives (within about 5 s).
 
 Stop the dependencies with:

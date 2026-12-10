@@ -27,11 +27,12 @@ step() {
 TEST_DB_URL="postgresql://image2mesh:image2mesh_dev_only@127.0.0.1:5433/image2mesh"
 TEST_REDIS_URL="redis://127.0.0.1:6379/15"
 SMOKE_REDIS_URL="redis://127.0.0.1:6379/14"
+SMOKE_DB_URL="postgresql://image2mesh:image2mesh_dev_only@127.0.0.1:5433/image2mesh_smoke"
 
 phase0_docs()   { bash scripts/verify_phase0.sh >/tmp/image2mesh-phase0.log 2>&1 || { cat /tmp/image2mesh-phase0.log; return 1; }; tail -1 /tmp/image2mesh-phase0.log; }
 py_format()     { $PY/ruff format --check .; }
 py_lint()       { $PY/ruff check .; }
-py_types()      { $PY/mypy packages/contracts/src packages/common/src apps/api/src workers/inference/src workers/geometry/src scripts tests/architecture \
+py_types()      { $PY/mypy packages/contracts/src packages/common/src apps/api/src apps/api/migrations workers/inference/src workers/geometry/src scripts tests/architecture \
                   packages/contracts/tests packages/common/tests apps/api/tests workers/inference/tests workers/geometry/tests; }
 contracts()     { $PY/python scripts/export_schemas.py --check && $PY/python scripts/export_openapi.py --check && echo "schemas and OpenAPI up to date"; }
 py_unit()       { $PY/pytest -m "not integration" -q; }
@@ -69,10 +70,16 @@ smoke() (
   # Starts API, both workers and the built web app as independent processes, then checks:
   #   - API readiness reports both workers alive (heartbeats via Redis)
   #   - the web page renders that live status
+  #   - a fresh database migrates with the documented alembic command
+  #   - register / email link / login / project flow works through the dev mail sink
   local logdir pids=() ok=1 body="" page=""
   logdir=$(mktemp -d)
   set -a; . ./.env.example; set +a
-  export APP_ENV=development LOG_LEVEL=WARNING DATABASE_URL=$TEST_DB_URL REDIS_URL=$SMOKE_REDIS_URL
+  docker compose -f infra/docker/compose.yaml exec -T postgres psql -q -U image2mesh -d postgres \
+    -c "DROP DATABASE IF EXISTS image2mesh_smoke WITH (FORCE)" -c "CREATE DATABASE image2mesh_smoke" || return 1
+  export APP_ENV=development LOG_LEVEL=WARNING DATABASE_URL=$SMOKE_DB_URL REDIS_URL=$SMOKE_REDIS_URL MAIL_DIR=$logdir/mail
+  $PY/alembic -c apps/api/alembic.ini upgrade head >"$logdir/migrate.log" 2>&1 || { echo "migration failed"; cat "$logdir/migrate.log"; return 1; }
+  echo "migrated empty smoke database to head"
   export HEARTBEAT_INTERVAL_SECONDS=1 HEARTBEAT_TTL_SECONDS=3 API_BASE_URL=http://127.0.0.1:8765
   $PY/uvicorn image2mesh_api.main:create_app --factory --host 127.0.0.1 --port 8765 >"$logdir/api.log" 2>&1 & pids+=($!)
   WORKER_ID=smoke-inference $PY/image2mesh-inference >"$logdir/inference.log" 2>&1 & pids+=($!)
@@ -84,6 +91,9 @@ smoke() (
     sleep 1
   done
   echo "ready response: ${body:-<none>}"
+  if [[ $ok -eq 0 ]]; then
+    $PY/python scripts/smoke_auth.py http://127.0.0.1:8765 "$logdir/mail" || ok=1
+  fi
   if [[ $ok -eq 0 ]]; then
     for _ in $(seq 1 30); do page=$(curl -sf http://127.0.0.1:8766/ || true); [[ -n "$page" ]] && break; sleep 1; done
     # React SSR separates adjacent text nodes with <!-- --> markers; drop them before matching.

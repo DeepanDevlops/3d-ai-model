@@ -32,6 +32,33 @@ _STATUS_CODES: dict[int, str] = {
 }
 
 
+class AppError(Exception):
+    """A domain error with a stable code and a user-safe message.
+
+    Raise it from services; the handler turns it into the error envelope. Never put
+    internal details (SQL, ids of other tenants, stack traces) in ``message``.
+    """
+
+    def __init__(
+        self,
+        status: int,
+        code: str,
+        message: str,
+        *,
+        headers: dict[str, str] | None = None,
+    ) -> None:
+        super().__init__(code)
+        self.status = status
+        self.code = code
+        self.message = message
+        self.headers = headers or {}
+
+
+def not_found() -> AppError:
+    """The single response for "does not exist" and "exists but is not yours" (SEC-01)."""
+    return AppError(404, "NOT_FOUND", "Not Found")
+
+
 def _request_id(request: Request) -> str | None:
     value = getattr(request.state, "request_id", None)
     return value if isinstance(value, str) else None
@@ -42,6 +69,14 @@ def error_response(request: Request, status: int, code: str, message: str) -> JS
         error=ErrorBody(code=code, message=message, request_id=_request_id(request))
     )
     return JSONResponse(status_code=status, content=body.model_dump())
+
+
+async def _app_error(request: Request, exc: Exception) -> JSONResponse:
+    if not isinstance(exc, AppError):
+        return await _unhandled_exception(request, exc)
+    response = error_response(request, exc.status, exc.code, exc.message)
+    response.headers.update(exc.headers)
+    return response
 
 
 async def _http_exception(request: Request, exc: Exception) -> JSONResponse:
@@ -67,6 +102,7 @@ async def _unhandled_exception(request: Request, exc: Exception) -> JSONResponse
 
 
 def install_error_handlers(app: FastAPI) -> None:
+    app.add_exception_handler(AppError, _app_error)
     app.add_exception_handler(StarletteHTTPException, _http_exception)
     app.add_exception_handler(RequestValidationError, _validation_exception)
     app.add_exception_handler(Exception, _unhandled_exception)

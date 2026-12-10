@@ -1,6 +1,6 @@
 # Requirement Traceability Matrix
 
-Status values: **Done** (implemented and tested), **Partial** (tested foundation exists, more work in a later phase), **Documented** (design artifact exists), **Planned** (assigned to a phase, not built), **Open** (needs a decision). As of Phase 1, **no user-facing product feature is implemented**; the Partial rows are platform foundations.
+Status values: **Done** (implemented and tested), **Partial** (tested foundation exists, more work in a later phase), **Documented** (design artifact exists), **Planned** (assigned to a phase, not built), **Open** (needs a decision). As of Phase 2, accounts, workspaces and projects are implemented in the API (no web UI yet, D-34). The Partial rows are foundations that later phases extend.
 
 Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and `W-geo` the geometry worker. Tests are planned test suites (names may be refined in their phase).
 
@@ -19,9 +19,9 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 ## Functional
 | ID | Phase(s) | Module(s) | Planned tests | Status |
 |---|---|---|---|---|
-| FR-001 | 2 | identity | auth unit and integration; session revocation | Planned |
-| FR-002 | 2 (retest 3, 4B, 11) | all repositories | tenant isolation suite (read/update/delete/infer) | Planned |
-| FR-003 | 2 | projects | CRUD, archive, delete scheduling | Planned |
+| FR-001 | 2 | identity | auth unit and integration; session revocation | **Done (P2)**: register, verify, login/logout, reset, change password, session list/revoke (16 integration tests). Social login is out of scope. |
+| FR-002 | 2 (retest 3, 4B, 11) | all repositories | tenant isolation suite (read/update/delete/infer) | **Done for Phase 2 resources (P2)**: tenant isolation suite (read/update/delete/infer) with route coverage. Re-run in 3, 4B, 11 as resources are added. |
+| FR-003 | 2 | projects | CRUD, archive, delete scheduling | **Done (P2)**: create, list (paginated), read, rename, archive/restore, delete (soft + audited). Artifact purge in Phase 3 (D-31). |
 | FR-004 | 3 | assets, input_qa | upload security fixtures | Planned |
 | FR-005 | 3, 6 | input_qa | role uniqueness, max 4, consistency checks | Planned |
 | FR-006 | 3 | input_qa | QA fixtures: low-res, blur, dark, rotated, duplicate | Planned |
@@ -36,7 +36,7 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | FR-015 | 4B (basic), 11 | usage | ledger idempotency | Planned |
 | FR-016 | 4, 4B, 11 | admin | admin authz and audit | Planned |
 | FR-017 | 10 | web | in-app status | Planned |
-| FR-018 | 2, 4, 11 | audit | audit events emitted | Planned |
+| FR-018 | 2, 4, 11 | audit | audit events emitted | **Partial (P2)**: append-only audit for auth, membership, invitation and project actions. Admin and model actions in 4 and 11. |
 
 ## Non-functional
 | ID | Phase(s) | Module(s) | Planned tests | Status |
@@ -45,10 +45,10 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | NFR-02 | 5, 11 | jobs, W-inf | benchmark timings recorded | Planned |
 | NFR-03 | 1, 4B, 12 | api, workers | stateless API; queue scaling test | **Partial (P1)**: API is stateless; workers are separate processes. Queue scaling later. |
 | NFR-04 | 2, 4B, 11 | db, storage | backup/restore test | Planned |
-| NFR-05 | 2, 3, 11, 12 | all | security tests | Planned |
+| NFR-05 | 2, 3, 11, 12 | all | security tests | **Partial (P2)**: argon2id, hashed tokens, CSRF guard, enumeration resistance, security tests. Upload hardening in 3. |
 | NFR-06 | 3, 11 | assets | deletion workflow | Planned |
 | NFR-07 | 1, 11 | all | log schema test; metrics present | **Partial (P1)**: JSON logs with request ids in all services (tested). Metrics and traces in Phase 11. |
-| NFR-08 | 1+ | all | CI lint, types, contract diff | **Partial (P1)**: typed contracts with drift checks, strict mypy/tsc, CI workflow, regression script. Migrations in Phase 2. |
+| NFR-08 | 1+ | all | CI lint, types, contract diff | **Partial (P1–P2)**: typed contracts with drift checks, strict mypy/tsc, CI, regression script. Alembic migrations with round-trip and drift tests (P2). |
 | NFR-09 | 1, 5 | workers | same container contract local/remote | Planned: app container images not built yet (Phase 1 runs services natively; compose covers DB/Redis only). |
 | NFR-10 | 4B, 11 | usage, jobs | quota and cap tests | Planned |
 | NFR-11 | 10 | web | keyboard/a11y/responsive E2E | Planned |
@@ -125,11 +125,11 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 ## Security, UX, ops, benchmark, docs
 | ID | Phase(s) | Module(s) | Planned tests | Status |
 |---|---|---|---|---|
-| SEC-01 | 2 | all | tenant suite | Planned |
+| SEC-01 | 2 | all | tenant suite | **Done for Phase 2 resources (P2)**: 404 indistinguishable from missing, proven by the tenant suite plus 2 mutation checks. |
 | SEC-02 | 3 | input_qa, workers | upload fixtures | Planned |
 | SEC-03 | 3 | assets | signed URL expiry | Planned |
 | SEC-04 | 4B, 5 | workers | worker has no DB creds | Planned |
-| SEC-05 | 2, 11 | api | rate limits | Planned |
+| SEC-05 | 2, 11 | api | rate limits | **Partial (P2)**: auth rate limits (fail closed), session revocation. Generation quotas in 4B/11. |
 | SEC-06 | 3, 11 | web, legal | rights confirmation required | Planned |
 | SEC-07 | 11 | policy | — | Planned |
 | SEC-08 | 3, 11 | assets | deletion workflow | Open (D-19) |

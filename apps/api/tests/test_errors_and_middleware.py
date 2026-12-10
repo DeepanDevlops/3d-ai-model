@@ -3,7 +3,8 @@ from fastapi.testclient import TestClient
 
 from image2mesh_api.main import create_app
 
-from .conftest import FakeProbes, make_settings
+from .apiclient import MemoryMailer
+from .conftest import FakeProbes, NoLimits, make_settings
 
 
 def test_unknown_route_uses_error_envelope(client: TestClient) -> None:
@@ -15,7 +16,9 @@ def test_unknown_route_uses_error_envelope(client: TestClient) -> None:
 
 
 def test_unhandled_exception_hides_internals() -> None:
-    app: FastAPI = create_app(make_settings(), FakeProbes())
+    app: FastAPI = create_app(
+        make_settings(), FakeProbes(), mailer=MemoryMailer(), rate_limiter=NoLimits()
+    )
 
     @app.get("/boom")
     async def boom() -> None:
@@ -40,7 +43,13 @@ def test_unsafe_request_id_is_replaced(client: TestClient) -> None:
 
 
 def test_docs_disabled_in_production() -> None:
-    app = create_app(make_settings(app_env="production"), FakeProbes())
+    # A real mailer is passed in: without one the API refuses to start in production.
+    app = create_app(
+        make_settings(app_env="production"),
+        FakeProbes(),
+        mailer=MemoryMailer(),
+        rate_limiter=NoLimits(),
+    )
     c = TestClient(app)
     assert c.get("/api/docs").status_code == 404
     assert c.get("/api/openapi.json").status_code == 404

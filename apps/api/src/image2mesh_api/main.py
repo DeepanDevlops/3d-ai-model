@@ -5,20 +5,60 @@ uvicorn image2mesh_api.main:create_app --factory --port 8000
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from redis import Redis
+from sqlalchemy.orm import sessionmaker
 
 from image2mesh_api import __version__, health
 from image2mesh_api.config import Settings, get_settings
+from image2mesh_api.csrf import make_origin_guard
+from image2mesh_api.db import make_engine
 from image2mesh_api.errors import install_error_handlers
 from image2mesh_api.health import DependencyProbes, LiveProbes
+from image2mesh_api.mail import Mailer, build_mailer
 from image2mesh_api.middleware import request_context
+from image2mesh_api.modules.identity.router import router as auth_router
+from image2mesh_api.modules.projects.router import router as projects_router
+from image2mesh_api.modules.workspaces.router import invitations_router
+from image2mesh_api.modules.workspaces.router import router as workspaces_router
+from image2mesh_api.ratelimit import RateLimiter, RedisRateLimiter
 from image2mesh_common.logging import configure_logging
 
 
-def create_app(settings: Settings | None = None, probes: DependencyProbes | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    probes: DependencyProbes | None = None,
+    *,
+    mailer: Mailer | None = None,
+    rate_limiter: RateLimiter | None = None,
+) -> FastAPI:
     settings = settings or get_settings()
     configure_logging("api", settings.log_level)
+    mailer = mailer or build_mailer(settings)  # refuses the dev mail sink in production
+    engine = make_engine(
+        settings.database_url.get_secret_value(),
+        connect_timeout=max(1, int(settings.dependency_timeout_seconds)),
+    )
+    redis_client: Redis | None = None
+    if rate_limiter is None:
+        redis_client = Redis.from_url(
+            settings.redis_url.get_secret_value(),
+            socket_timeout=settings.dependency_timeout_seconds,
+            socket_connect_timeout=settings.dependency_timeout_seconds,
+        )
+        rate_limiter = RedisRateLimiter(redis_client)
+
+    @asynccontextmanager
+    async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+        yield
+        engine.dispose()
+        if redis_client is not None:
+            redis_client.close()
+
     app = FastAPI(
         title="Image2Mesh AI API",
         version=__version__,
@@ -26,9 +66,17 @@ def create_app(settings: Settings | None = None, probes: DependencyProbes | None
         docs_url=None if settings.app_env == "production" else "/api/docs",
         redoc_url=None,
         openapi_url=None if settings.app_env == "production" else "/api/openapi.json",
+        lifespan=lifespan,
     )
     app.state.settings = settings
     app.state.probes = probes or LiveProbes(settings)
+    app.state.mailer = mailer
+    app.state.rate_limiter = rate_limiter
+    app.state.session_factory = sessionmaker(bind=engine, expire_on_commit=False)
+
+    # Middleware: the last one added runs first. Order on the way in:
+    # request id -> CORS -> cross-site origin guard -> routes.
+    app.middleware("http")(make_origin_guard(settings.cors_allowed_origins))
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_allowed_origins,
@@ -40,4 +88,8 @@ def create_app(settings: Settings | None = None, probes: DependencyProbes | None
     app.middleware("http")(request_context)
     install_error_handlers(app)
     app.include_router(health.router)
+    app.include_router(auth_router)
+    app.include_router(workspaces_router)
+    app.include_router(invitations_router)
+    app.include_router(projects_router)
     return app
