@@ -1,0 +1,57 @@
+# Root tool configuration only. This file is not an installable package.
+# Each deployable (apps/api, workers/*) and shared library (packages/*) has its own pyproject.toml.
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = ["apps/web", "node_modules", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "S", "ANN", "RUF", "PL"]
+ignore = [
+  "PLR2004",  # magic numbers are fine in tests and small constants
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101", "ANN", "PLR2004", "S105", "S106"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["image2mesh_contracts", "image2mesh_common", "image2mesh_api", "image2mesh_inference", "image2mesh_geometry"]
+
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+mypy_path = [
+  "packages/contracts/src",
+  "packages/common/src",
+  "apps/api/src",
+  "workers/inference/src",
+  "workers/geometry/src",
+]
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["trimesh", "trimesh.*"]
+# trimesh ships without type information; documented reason for untyped import.
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+addopts = "-ra --strict-markers --import-mode=importlib"
+filterwarnings = [
+  "error::RuntimeWarning",
+  # Raised inside fastapi 0.162's own telemetry import, not our code. Revisit on upgrade.
+  "ignore:The opentelemetry._logs module is deprecated:DeprecationWarning",
+]
+markers = [
+  "integration: needs PostgreSQL and Redis from infra/docker/compose.yaml",
+]
+testpaths = [
+  "packages/contracts/tests",
+  "packages/common/tests",
+  "apps/api/tests",
+  "workers/inference/tests",
+  "workers/geometry/tests",
+  "tests/architecture",
+]

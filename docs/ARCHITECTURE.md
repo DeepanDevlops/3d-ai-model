@@ -1,6 +1,6 @@
-# System Architecture (Phase 0 baseline — proposed)
+# System Architecture
 
-Status: proposed and awaiting approval. Built on PRD §6, PB §2 and ADRs 0001–0010.
+Status: backend (ADR-0002) and primary model (ADR-0011) accepted. Phase 1 skeleton implemented (§9). Built on PRD §6, PB §2 and ADRs 0001–0011.
 
 ## 1. Shape of the system
 A **modular-monolith control plane** plus **independently deployable workers** (ADR-0003). There is no microservice estate. The worker boundary exists because GPU inference and mesh processing have different hardware, scaling, security and failure profiles from the API.
@@ -46,7 +46,7 @@ Object storage (local FS in dev → S3-compatible) — private, signed URLs
 Dependency direction: `api routers → module services → repositories`. Cross-module calls go through service interfaces only. `audit` and `usage` are leaf modules. An import-linter style check is planned for Phase 1 CI.
 
 ## 3. Workers
-- **Inference worker**: pulls a job id, loads inputs from object storage through scoped credentials, runs the selected adapter, writes the **raw** artifact plus metadata (checkpoint hash, revision, VRAM peak, runtime) and reports back. It has no direct DB credentials (SEC-04). It reports status to the control plane over an authenticated internal API.
+- **Inference worker**: pulls a job id, loads inputs from object storage through scoped credentials, runs the selected adapter, writes the **raw** artifact plus metadata (checkpoint hash, revision, VRAM peak, runtime) and reports back. Neither worker has DB credentials (SEC-04, D-22). It reports status to the control plane over an authenticated internal API.
 - **Geometry worker**: reads the raw mesh and produces versioned derived meshes, a quality report, preview GLB and exports. It is CPU only and runs locally on the Mac.
 - Both are idempotent (JOB-02). They heartbeat a lease and stop at safe checkpoints on cancellation.
 
@@ -75,3 +75,16 @@ Dependency direction: `api routers → module services → repositories`. Cross-
 
 ## 8. Risks tied to architecture
 See `phase-reports/PHASE_0_REPORT.md` §Risks.
+
+## 9. What exists after Phase 1
+| Piece | Implemented | Not yet |
+|---|---|---|
+| `apps/api` | App factory, settings from env, request-id middleware, JSON access log, uniform error envelope, `/api/v1/health/live` and `/ready` (PostgreSQL, Redis, worker heartbeats) | Feature modules (Phase 2+), DB migrations (Phase 2) |
+| `workers/inference` | Adapter contract (`validate_capabilities`, `estimate_resources`, `generate`, `normalize_output`, `metadata`), `mock-cube` dev adapter, registry that refuses mocks in production, heartbeat loop, `--check` | Job consumption (4B), real models (5) |
+| `workers/geometry` | Read-only mesh inspection (triangles, components, watertight, winding, degenerate faces, bounds), toolchain self-test, heartbeat loop, `--check` | Repair, export, quality gate (4B/7) |
+| `packages/contracts` | Pydantic models: AdapterMetadata (enforces mock rules and single-view `max_views=1`), ErrorEnvelope, HealthReport, WorkerHeartbeat. Generated JSON Schemas plus OpenAPI with drift check. | Job messages, quality report, assembly schema (4B/8). TS type generation (when web consumes them). |
+| `packages/common` | JSON logging, heartbeat publish/read, worker run loop with signal handling | — |
+| `apps/web` | Next.js app with a server-rendered status page reading live readiness. Strict TS. Lint and tests. | Any product UI (Phase 2+) |
+| Boundaries | `tests/architecture/test_boundaries.py` enforces §2 rules and "no DB driver in workers" | — |
+
+Worker liveness is a Redis key per worker with a TTL (`image2mesh:worker:<kind>:<id>`). A stopped worker disappears within the TTL. Job leases will live in PostgreSQL (ADR-0004), not in these keys.

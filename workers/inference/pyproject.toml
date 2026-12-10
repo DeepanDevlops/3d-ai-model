@@ -1,0 +1,25 @@
+[project]
+name = "image2mesh-inference"
+version = "0.1.0"
+description = "Image2Mesh inference worker: model adapters behind a versioned contract. GPU models run only on remote hosts."
+requires-python = ">=3.10"
+dependencies = [
+  "image2mesh-contracts",
+  "image2mesh-common",
+  "pydantic>=2.14,<3",
+  "pydantic-settings>=2.15,<3",
+  "redis>=8.1,<9",
+]
+
+[project.scripts]
+image2mesh-inference = "image2mesh_inference.main:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+image2mesh_inference = ["py.typed"]

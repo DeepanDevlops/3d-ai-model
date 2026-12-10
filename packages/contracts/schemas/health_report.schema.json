@@ -1,0 +1,67 @@
+{
+  "$defs": {
+    "ComponentHealth": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Detail"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/HealthStatus"
+        }
+      },
+      "required": [
+        "name",
+        "status"
+      ],
+      "title": "ComponentHealth",
+      "type": "object"
+    },
+    "HealthStatus": {
+      "enum": [
+        "ok",
+        "degraded",
+        "down"
+      ],
+      "title": "HealthStatus",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "components": {
+      "items": {
+        "$ref": "#/$defs/ComponentHealth"
+      },
+      "title": "Components",
+      "type": "array"
+    },
+    "status": {
+      "$ref": "#/$defs/HealthStatus"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "status",
+    "version",
+    "components"
+  ],
+  "title": "HealthReport",
+  "type": "object"
+}

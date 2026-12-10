@@ -24,3 +24,10 @@
 
 ## STL behaviour
 Binary STL in millimetres. Every STL is reopened by an independent parser before it is offered. Multi-part output gives one STL per part plus a JSON manifest. A combined multi-shell STL is optional and carries a slicer-behaviour warning.
+
+## Implemented in Phase 1
+`workers/geometry/src/image2mesh_geometry/inspection.py`: read-only `inspect_mesh()` reporting vertex/triangle counts, connected components, watertight, winding consistency, degenerate (zero-area) faces, bounds extent and whether the bounds are finite. Unit tests cover a closed box, an open box, two separate boxes, a degenerate face and non-finite coordinates.
+
+**Finding (trimesh 5.2.4):** `Trimesh.split()` builds sub-meshes with repair enabled, which runs `fill_holes`. Calling it would silently modify geometry. Inspection counts components from face adjacency instead (`trimesh.graph.connected_components`, scipy engine) and never repairs. Any later use of `split()` must pass explicit no-repair options or be avoided.
+
+Dependencies: trimesh 5.2.4, numpy 2.2.6 and scipy 1.15.3. trimesh needs a graph backend for connectivity, and scipy is the one chosen.

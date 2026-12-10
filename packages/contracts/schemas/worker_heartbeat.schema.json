@@ -1,0 +1,54 @@
+{
+  "$defs": {
+    "WorkerKind": {
+      "enum": [
+        "inference",
+        "geometry"
+      ],
+      "title": "WorkerKind",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "adapters": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Adapters",
+      "type": "array"
+    },
+    "kind": {
+      "$ref": "#/$defs/WorkerKind"
+    },
+    "sent_at": {
+      "format": "date-time",
+      "title": "Sent At",
+      "type": "string"
+    },
+    "started_at": {
+      "format": "date-time",
+      "title": "Started At",
+      "type": "string"
+    },
+    "version": {
+      "title": "Version",
+      "type": "string"
+    },
+    "worker_id": {
+      "minLength": 1,
+      "title": "Worker Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "worker_id",
+    "kind",
+    "version",
+    "started_at",
+    "sent_at"
+  ],
+  "title": "WorkerHeartbeat",
+  "type": "object"
+}

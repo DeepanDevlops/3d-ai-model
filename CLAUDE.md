@@ -1,16 +1,17 @@
 # Image2Mesh AI — Engineering Rules for Claude Code
 
 ## Current state
-- **Phase 0 (architecture lock) is complete. Nothing beyond it is approved yet.** Do not start Phase 1 until the user explicitly approves the Phase 0 report (`docs/phase-reports/PHASE_0_REPORT.md`).
-- There is no application code yet. Only documentation exists.
+- **Phase 1 (monorepo skeleton) is implemented. See `docs/phase-reports/PHASE_1_REPORT.md`.** Do not start Phase 2 until the user explicitly approves it.
+- Only platform plumbing exists: health endpoints, logging, contracts, worker heartbeats, a `mock-cube` dev adapter and read-only mesh inspection. No product features yet.
 - The sources of truth are `Image2Mesh_AI_PRD_Architecture_v1.docx` (PRD), `Image2Mesh_AI_Phased_Implementation_Playbook_v1_1.docx` (Playbook) and `master_prompt.txt`. Where they conflict, follow the resolutions in `docs/DECISIONS.md`.
 
 ## Product goal
 A multi-tenant image-to-3D SaaS that takes 1–4 labelled reference images and produces validated 3D assets. The MVP focuses on printable binary STL. A structured internal scene (GLB/glTF) preserves part hierarchy. Further purpose profiles (gaming, web, animation, AR/VR, general editable) come later and must be clearly marked *planned*, *experimental* or *unsupported* until they are verified.
 
-## Proposed stack (pending approval — see ADR-0002)
+## Stack (backend accepted in ADR-0002; primary model in ADR-0011)
 - Web: Next.js + TypeScript, Three.js / React Three Fiber viewer.
-- Control plane: Python FastAPI **modular monolith**.
+- Control plane: Python FastAPI **modular monolith** (accepted).
+- Primary reconstruction model: Microsoft TRELLIS (`TRELLIS-image-large`, accepted). Runs only on a remote NVIDIA GPU with at least 16 GB; never locally.
 - Workers: separate Python processes for **inference** (GPU, remote) and **geometry** (CPU).
 - PostgreSQL is the source of truth. Redis handles dispatch and cache only. Object storage goes behind an abstraction (local filesystem in dev, S3-compatible later).
 - Docker Compose for local dependencies. GitHub Actions for CI.
@@ -41,8 +42,11 @@ A multi-tenant image-to-3D SaaS that takes 1–4 labelled reference images and p
 5. Write `docs/phase-reports/PHASE_<N>_REPORT.md` with real command output and an explicit PASS/FAIL.
 
 ## Commands
-- Phase 0 documentation gate: `bash scripts/verify_phase0.sh`
-- Phase 1 and later commands are defined in `docs/TESTING.md` once they exist.
+- Setup: `bash scripts/dev-setup.sh`
+- Run a service: `bash scripts/dev.sh deps|api|inference|geometry|web`
+- **Regression suite (run before and after every change): `bash scripts/verify.sh`** (`--no-integration` skips Docker)
+- After changing contracts or API routes: `.venv/bin/python scripts/export_schemas.py && .venv/bin/python scripts/export_openapi.py`
+- Workers hold no DB credentials (D-22). Local PostgreSQL is on host port 5433 (D-23).
 
 ## Local machine constraints
 MacBook Air M1 (arm64) with 8 GB RAM. Large CUDA models cannot run locally. Local work is the control plane, mocks and light geometry. GPU work runs remotely and only for experiments (see `docs/DEPLOYMENT.md`).

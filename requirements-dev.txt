@@ -1,0 +1,5 @@
+# Python development tools (versions verified against PyPI on 2026-12-10)
+pytest>=9.2,<10
+httpx2>=2.14,<3      # Starlette's TestClient transport (replaces httpx, per Starlette's deprecation)
+ruff>=0.17,<0.18
+mypy>=2.4,<3

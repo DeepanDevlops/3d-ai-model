@@ -1,0 +1,41 @@
+# Local development dependencies only (PostgreSQL + Redis).
+# The API, web app and workers run natively during development (docs/DEVELOPMENT_SETUP.md).
+# Ports bind to 127.0.0.1 so nothing is exposed to the network.
+# Credentials here are local development defaults, not secrets; production uses a secret manager.
+
+name: image2mesh
+
+services:
+  postgres:
+    image: postgres:18-alpine   # verified 2026-12-10: PostgreSQL 18.7, arm64
+    environment:
+      POSTGRES_USER: image2mesh
+      POSTGRES_PASSWORD: image2mesh_dev_only
+      POSTGRES_DB: image2mesh
+    ports:
+      # Host port 5433 by default: many Macs already run a local PostgreSQL on 5432.
+      - "127.0.0.1:${IMAGE2MESH_PG_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql   # PG 18 images declare this path as the volume
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U image2mesh -d image2mesh"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 512m
+
+  redis:
+    image: redis:8-alpine   # verified 2026-12-10: Redis 8.12.2, arm64
+    # Dispatch/cache only (ADR-0004): no persistence needed, Postgres is the source of truth.
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "128mb"]
+    ports:
+      - "127.0.0.1:${IMAGE2MESH_REDIS_PORT:-6379}:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 192m
+
+volumes:
+  pgdata:

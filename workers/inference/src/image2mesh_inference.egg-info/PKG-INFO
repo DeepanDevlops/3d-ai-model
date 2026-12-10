@@ -1,0 +1,10 @@
+Metadata-Version: 2.4
+Name: image2mesh-inference
+Version: 0.1.0
+Summary: Image2Mesh inference worker: model adapters behind a versioned contract. GPU models run only on remote hosts.
+Requires-Python: >=3.10
+Requires-Dist: image2mesh-contracts
+Requires-Dist: image2mesh-common
+Requires-Dist: pydantic<3,>=2.14
+Requires-Dist: pydantic-settings<3,>=2.15
+Requires-Dist: redis<9,>=8.1

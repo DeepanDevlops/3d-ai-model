@@ -1,6 +1,6 @@
 # Requirement Traceability Matrix
 
-Status values: **Done** (implemented and tested), **Documented** (Phase 0 design artifact exists), **Planned** (assigned to a phase, not built), **Open** (needs a decision). As of Phase 0, **no product requirement is implemented.**
+Status values: **Done** (implemented and tested), **Partial** (tested foundation exists, more work in a later phase), **Documented** (design artifact exists), **Planned** (assigned to a phase, not built), **Open** (needs a decision). As of Phase 1, **no user-facing product feature is implemented**; the Partial rows are platform foundations.
 
 Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and `W-geo` the geometry worker. Tests are planned test suites (names may be refined in their phase).
 
@@ -9,8 +9,8 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 |---|---|---|---|---|
 | POL-01 | 3, 7, 9, 10 | input_qa, exports, web | UI copy review; quality report contains uncertainty | Documented |
 | POL-02 | 3 | input_qa | enhancement keeps original; UI compare | Planned |
-| POL-03 | 4, 5, 6 | engine_registry, routing, W-inf | router never routes multi-view to single-view adapter; adapter rejects | Planned |
-| POL-04 | 1, 4B | W-inf, engine_registry | prod config rejects `is_mock` adapters | Planned |
+| POL-03 | 4, 5, 6 | engine_registry, routing, W-inf | router never routes multi-view to single-view adapter; adapter rejects | **Partial (P1)**: contract forces single-view adapters to `max_views=1`; mock rejects >1 view (tested). Router check in Phase 4. |
+| POL-04 | 1, 4B | W-inf, engine_registry | prod config rejects `is_mock` adapters | **Partial (P1)**: mock id/flag rules in AdapterMetadata; worker refuses mocks in production (unit + smoke tested). Control-plane registry check in Phase 4. |
 | POL-05 | 4B, 10 | jobs, web | progress derived from stages only | Planned |
 | POL-06 | 4, 10 | engine_registry, web | capability_status rendered; unsupported hidden or labelled | Planned |
 | POL-07 | 8 | scenes | label_source persisted and shown | Planned |
@@ -43,13 +43,13 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 |---|---|---|---|---|
 | NFR-01 | 11 | ops | uptime monitoring | Planned |
 | NFR-02 | 5, 11 | jobs, W-inf | benchmark timings recorded | Planned |
-| NFR-03 | 1, 4B, 12 | api, workers | stateless API; queue scaling test | Planned |
+| NFR-03 | 1, 4B, 12 | api, workers | stateless API; queue scaling test | **Partial (P1)**: API is stateless; workers are separate processes. Queue scaling later. |
 | NFR-04 | 2, 4B, 11 | db, storage | backup/restore test | Planned |
 | NFR-05 | 2, 3, 11, 12 | all | security tests | Planned |
 | NFR-06 | 3, 11 | assets | deletion workflow | Planned |
-| NFR-07 | 1, 11 | all | log schema test; metrics present | Planned |
-| NFR-08 | 1+ | all | CI lint, types, contract diff | Planned |
-| NFR-09 | 1, 5 | workers | same container contract local/remote | Planned |
+| NFR-07 | 1, 11 | all | log schema test; metrics present | **Partial (P1)**: JSON logs with request ids in all services (tested). Metrics and traces in Phase 11. |
+| NFR-08 | 1+ | all | CI lint, types, contract diff | **Partial (P1)**: typed contracts with drift checks, strict mypy/tsc, CI workflow, regression script. Migrations in Phase 2. |
+| NFR-09 | 1, 5 | workers | same container contract local/remote | Planned: app container images not built yet (Phase 1 runs services natively; compose covers DB/Redis only). |
 | NFR-10 | 4B, 11 | usage, jobs | quota and cap tests | Planned |
 | NFR-11 | 10 | web | keyboard/a11y/responsive E2E | Planned |
 
@@ -64,7 +64,7 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | IN-06 | 3 | input_qa | UNKNOWN when no classifier | Planned |
 | IN-07 | 3, 4 | input_qa, routing | NEED_MORE_INPUT path | Planned |
 | IN-08 | 3 | input_qa | blocking errors cannot be overridden | Planned |
-| ENG-01 | 1 (interface), 5 | W-inf | contract tests | Documented |
+| ENG-01 | 1 (interface), 5 | W-inf | contract tests | **Partial (P1)**: adapter Protocol + mock implementation tested. First real adapter in Phase 5. |
 | ENG-02 | 4 | engine_registry | schema tests | Documented |
 | ENG-03 | 4 | routing | table-driven router tests | Documented |
 | ENG-04 | 4 | routing | disabled/unapproved never chosen | Planned |
@@ -134,14 +134,14 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | SEC-07 | 11 | policy | — | Planned |
 | SEC-08 | 3, 11 | assets | deletion workflow | Open (D-19) |
 | SEC-09 | 4, 5, 6 | engine_registry | licence gate | Documented (D-17) |
-| SEC-10 | 1+ | api | error format test | Planned |
+| SEC-10 | 1+ | api | error format test | **Done for current endpoints (P1)**: error envelope, no stack traces, safe request ids (tested). Applies to every new endpoint. |
 | UX-01 | 2–10 | web | E2E per screen | Planned |
 | UX-02 | 4B, 10 | web | status mapping | Documented (D-03) |
 | UX-03 | 4B, 10 | web | refresh during job | Planned |
 | UX-04 | 10 | web | viewer E2E | Planned |
 | UX-05 | 7, 10 | web, jobs | rerun without re-inference | Planned |
 | UX-06 | 4, 10 | web | capability labels | Planned |
-| OPS-01 | 0, 1, 5 | infra | — | Documented |
+| OPS-01 | 0, 1, 5 | infra | — | **Partial (P1)**: full dev and test loop runs on the M1 with no GPU (verified clean checkout). |
 | OPS-02 | all | — | — | Documented |
 | OPS-03 | 11 | usage | ledger tests | Planned |
 | OPS-04 | — | usage | — | Documented (D-11) |

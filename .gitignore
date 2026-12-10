@@ -50,3 +50,6 @@ build/
 .idea/
 .vscode/
 ~$*.docx
+
+# Next.js generated
+next-env.d.ts

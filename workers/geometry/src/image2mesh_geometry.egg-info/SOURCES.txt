@@ -1,0 +1,12 @@
+pyproject.toml
+src/image2mesh_geometry/__init__.py
+src/image2mesh_geometry/inspection.py
+src/image2mesh_geometry/main.py
+src/image2mesh_geometry/py.typed
+src/image2mesh_geometry.egg-info/PKG-INFO
+src/image2mesh_geometry.egg-info/SOURCES.txt
+src/image2mesh_geometry.egg-info/dependency_links.txt
+src/image2mesh_geometry.egg-info/entry_points.txt
+src/image2mesh_geometry.egg-info/requires.txt
+src/image2mesh_geometry.egg-info/top_level.txt
+tests/test_inspection.py

@@ -59,12 +59,20 @@ echo "[7] No duplicate ADR folder"
 n=$(find docs -maxdepth 1 -type d -iname adr | wc -l | tr -d ' ')
 [[ "$n" == "1" ]] && pass "single docs/adr" || bad "found $n adr folders"
 
-echo "[8] No secrets, env files or weights in the tree"
-hits=$(find . -path ./.git -prune -o -type f \( -name '.env' -o -name '.env.*' ! -name '.env.example' -o -name '*.safetensors' -o -name '*.ckpt' -o -name '*.pth' -o -name '*.pem' \) -print)
-[[ -z "$hits" ]] && pass "none found" || bad "found: $hits"
-if grep -rIlE '(AKIA[0-9A-Z]{16}|hf_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY)' --exclude-dir=.git . ; then
-  bad "possible secret pattern in files above"
-else pass "no secret patterns"; fi
+echo "[8] No secrets, env files or weights in files git would track"
+# Only files that are committed or would be committed (respects .gitignore), so local
+# .venv/, node_modules/ and an ignored .env are not scanned. Outside a git checkout
+# (e.g. a copied tree), fall back to scanning everything except dependency folders.
+if git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  tracked=$(git ls-files --cached --others --exclude-standard)
+else
+  tracked=$(find . -type f -not -path './.git/*' -not -path '*/node_modules/*' -not -path './.venv/*' -not -path '*/.next/*' | sed 's|^\./||')
+fi
+hits=$(printf '%s\n' "$tracked" | grep -E '(^|/)\.env(\..+)?$|\.(safetensors|ckpt|pth|pt|pem|key)$' | grep -v '\.env\.example$' || true)
+[[ -z "$hits" ]] && pass "no env files, keys or weights" || bad "found: $hits"
+secret_re='(AKIA[0-9A-Z]{16}|hf_[A-Za-z0-9]{30,}|sk-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KEY)'
+leaks=$(printf '%s\n' "$tracked" | while IFS= read -r f; do [[ -f "$f" ]] && grep -IlE "$secret_re" "$f"; done || true)
+[[ -z "$leaks" ]] && pass "no secret patterns" || bad "possible secret pattern in: $leaks"
 
 echo
 if [[ $fail -eq 0 ]]; then echo "PHASE 0 VERIFICATION: PASS"; else echo "PHASE 0 VERIFICATION: FAIL"; fi

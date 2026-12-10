@@ -1,0 +1,15 @@
+pyproject.toml
+src/image2mesh_inference/__init__.py
+src/image2mesh_inference/main.py
+src/image2mesh_inference/py.typed
+src/image2mesh_inference/registry.py
+src/image2mesh_inference.egg-info/PKG-INFO
+src/image2mesh_inference.egg-info/SOURCES.txt
+src/image2mesh_inference.egg-info/dependency_links.txt
+src/image2mesh_inference.egg-info/entry_points.txt
+src/image2mesh_inference.egg-info/requires.txt
+src/image2mesh_inference.egg-info/top_level.txt
+src/image2mesh_inference/adapters/__init__.py
+src/image2mesh_inference/adapters/base.py
+src/image2mesh_inference/adapters/mock_cube.py
+tests/test_mock_adapter.py

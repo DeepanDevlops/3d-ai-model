@@ -1,32 +1,41 @@
 # Testing Strategy
 
-## Layers and tools (tools confirmed and pinned in Phase 1)
-| Layer | Planned tooling | Notes |
+## One entry point
+```bash
+bash scripts/verify.sh
+```
+Use `--no-integration` to skip Docker. Every phase runs it before and after its changes (regression rule), and CI runs the same script (`.github/workflows/ci.yml`).
+
+| Step | Command (inside verify.sh) | Since |
 |---|---|---|
-| Python unit/integration | pytest | Real PostgreSQL in Docker for DB tests (no SQLite substitution for constraint tests) |
-| Python lint/format/types | ruff, mypy (strict on new modules) | |
-| TS unit/component | Vitest + Testing Library | |
-| TS lint/types | ESLint, `tsc --noEmit` | |
-| API contract | OpenAPI generated from FastAPI and diffed in CI. Schema tests on contracts. | |
-| E2E | Playwright | From Phase 4B (mock slice) |
-| Geometry | pytest with small committed fixture meshes (clean, open, non-manifold, degenerate, multi-component) | |
-| Load | Phase 11 tool chosen then | |
+| Phase 0 documentation gate | `bash scripts/verify_phase0.sh` | 0 |
+| Python format / lint | `ruff format --check .` / `ruff check .` | 1 |
+| Python types | `mypy` strict on all sources **and tests** | 1 |
+| Contract drift | `scripts/export_schemas.py --check`, `scripts/export_openapi.py --check` | 1 |
+| Python unit | `pytest -m "not integration"` | 1 |
+| Web lint / types / unit | `eslint .`, `tsc --noEmit`, `vitest run` | 1 |
+| Repository hygiene | no env files, keys, weights, meshes outside fixtures, or files over 5 MB would be committed | 1 |
+| Integration | `pytest -m integration` against compose PostgreSQL and Redis | 1 |
+| Web build | `next build` | 1 |
+| Smoke | Loads `.env.example`. Starts API, both workers and web as separate processes. Checks readiness sees both workers, the page renders live status, workers' `--check` passes, production refuses mocks, and all ports are released afterwards. | 1 |
+
+## Tools (pinned in Phase 1)
+| Layer | Tool |
+|---|---|
+| Python tests | pytest 9.2 (`--import-mode=importlib`, `RuntimeWarning` treated as error) |
+| Python lint/format/types | ruff 0.17, mypy 2.4 strict + pydantic plugin |
+| API test client | Starlette TestClient on httpx2 |
+| Web | Vitest 5.1 + Testing Library 16.3 + jsdom 29.1, ESLint 10 + eslint-config-next 16.5, TypeScript 6.0 |
+| Module boundaries | `tests/architecture/test_boundaries.py` (AST import scan; no extra dependency) |
+| E2E | Playwright from Phase 4B (first user journey) |
+
+## Test layout
+- `packages/*/tests`, `apps/api/tests`, `workers/*/tests`: unit tests, plus `*_integration.py` marked `integration`.
+- `apps/web/src/**/*.test.ts(x)`: web unit and component tests.
+- `tests/architecture`: cross-package rules. `tests/fixtures`: small committed fixtures. `tests/benchmark`, `tests/e2e`: later phases.
 
 ## Mandatory test themes (PRD §15.1, MP §10)
-Every job state transition, tenant authorization (A cannot read/modify/infer B), upload validation, idempotency, STL quality gate, lease recovery, retries/DLQ, adapter contract and failure modes (OOM, timeout, corrupt output), export reopen-validation.
-
-## Regression rule
-Each phase runs the full suite from all previous phases before and after changes. From Phase 1 on there is one entry point, `scripts/verify.sh` (lint, type checks, unit, integration, e2e where present). Phase 0 has `scripts/verify_phase0.sh`.
+Every job state transition, tenant authorization (A cannot read, modify or infer B), upload validation, idempotency, STL quality gate, lease recovery, retries/DLQ, adapter contract and failure modes, export reopen-validation. Each is added in the phase that builds the feature.
 
 ## AI benchmark methodology (BEN-01…04)
-Versioned dataset outside git with a rights record per image. Each run records model, checkpoint hash, hardware, settings, time, peak memory, geometry results and reviewer notes. No scores are invented, and nothing is called production-ready from one sample.
-
-## Phase 0 verification
-`scripts/verify_phase0.sh` checks:
-1. All required docs exist and are non-empty.
-2. Every requirement ID in `PRODUCT_REQUIREMENTS.md` appears in `REQUIREMENT_TRACEABILITY.md`.
-3. Every ADR referenced in docs exists.
-4. Every D-xx referenced exists in `DECISIONS.md`.
-5. Terminology: the six purpose profiles, four structure modes and the job-state names are spelled identically across docs.
-6. No `docs/ADR` vs `docs/adr` duplication.
-7. No secrets, `.env` files or model weights in the tree.
+A versioned dataset kept outside git, with a rights record per image. Each run records model, checkpoint hash, hardware, settings, time, peak memory, geometry results and reviewer notes. No scores are invented, and nothing is called production-ready from one sample.

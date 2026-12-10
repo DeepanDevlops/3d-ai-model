@@ -99,10 +99,17 @@ PHASE 0 VERIFICATION: PASS        (exit code 0)
 A first run before §4/§9 wording fixes FAILED because this report quoted the negative-test tokens literally and the gate correctly flagged them. The wording was fixed and the gate re-run as above.
 **Final status: PASS.** Documentation and architecture are complete and internally consistent according to the automated gate. This PASS covers Playbook Phase 0 only. The PRD's "one candidate runs on a GPU" criterion is deliberately moved to the Phase 5 entry gate (D-02).
 
-## 16. Needs your approval before Phase 1
-1. **Backend: FastAPI** (ADR-0002) vs Spring Boot.
+## 16. Decisions and approvals
+**Decided by the user on 2026-12-10**
+- Backend: **FastAPI** (ADR-0002 Accepted, D-10).
+- Primary reconstruction model: **Microsoft TRELLIS**, `TRELLIS-image-large` (ADR-0011, D-21). Its weights are tagged MIT on Hugging Face. Hunyuan is deferred, so the territory risk (D-17) is off the critical path.
+
+**Still needs your approval before Phase 1**
+1. **Approve Phase 0** and give the go-ahead to start Phase 1 (monorepo skeleton).
 2. **Insert Phase 4B**, the mock end-to-end job slice (D-07).
-3. **Primary customer and object class**: hobbyist/figurine makers, human/character figurines first (D-16).
-4. **Target markets**, given the Hunyuan licence territory exclusion (D-17).
-5. Phase-numbering and status-mapping resolutions (D-01…D-06), or tell me what to change.
-6. Later, not blocking Phase 1: retention policy (D-19), printer constraints (D-20), AR/VR formats (D-14).
+3. **Primary customer and object class** (D-16). Proposed: hobbyist/figurine makers, human/character figurines first.
+
+**Needed later (not blocking Phase 1)**
+- Phase 5 entry: approve a remote Linux NVIDIA GPU (≥16 GB) spike for TRELLIS (ADR-0011).
+- Before Phase 6: how to handle multi-view, given that TRELLIS multi-image is experimental (ADR-0009).
+- Before launch: TRELLIS submodule licences, target markets, retention (D-19), printer constraints (D-20), AR/VR formats (D-14).

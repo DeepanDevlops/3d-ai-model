@@ -1,0 +1,2 @@
+[console_scripts]
+image2mesh-geometry = image2mesh_geometry.main:main

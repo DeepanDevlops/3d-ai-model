@@ -1,0 +1,13 @@
+pyproject.toml
+src/image2mesh_contracts/__init__.py
+src/image2mesh_contracts/adapter.py
+src/image2mesh_contracts/errors.py
+src/image2mesh_contracts/health.py
+src/image2mesh_contracts/py.typed
+src/image2mesh_contracts/worker.py
+src/image2mesh_contracts.egg-info/PKG-INFO
+src/image2mesh_contracts.egg-info/SOURCES.txt
+src/image2mesh_contracts.egg-info/dependency_links.txt
+src/image2mesh_contracts.egg-info/requires.txt
+src/image2mesh_contracts.egg-info/top_level.txt
+tests/test_contracts.py

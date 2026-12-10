@@ -1,5 +1,5 @@
 # ADR-0002: Control-plane backend — Python FastAPI
-- Status: Proposed, **needs user approval** (2026-12-10)
+- Status: **Accepted** by user on 2026-12-10
 ## Context
 PRD §14/§20 leave the choice between FastAPI and Spring Boot open. The main goal stated across all documents is the AI product. The dev machine has 8 GB RAM.
 ## Decision

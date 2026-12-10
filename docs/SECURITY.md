@@ -21,5 +21,15 @@ Untrusted images (parser exploits, decompression bombs), untrusted model output 
 ## Agent rules
 Claude Code must not change model licences, security boundaries or retention policy without explicit user review (PRD §15.1).
 
-## Phase 0 state
-No code and therefore no runtime attack surface. `.gitignore` already excludes secrets, weights and generated meshes.
+## Phase 1 state
+- Runtime surface: two unauthenticated health endpoints. They return component status words only (`ok`/`degraded`/`down`, "unreachable"), never connection strings or exception text. An integration test checks that DB credentials are not echoed.
+- Unhandled errors return `INTERNAL_ERROR` with a request id. Stack traces stay in server logs (tested).
+- Request ids from callers are accepted only if they match a strict pattern, to prevent log injection (tested).
+- API docs and the OpenAPI endpoint are off in production (tested).
+- `DATABASE_URL`/`REDIS_URL` are `SecretStr` and never logged. Access logs record the path without the query string.
+- Workers have no DB credentials or drivers (D-22, enforced by the architecture test).
+- Mock adapters cannot start in production (tested at unit and smoke level).
+- Dev servers bind to 127.0.0.1 only. Compose ports bind to 127.0.0.1.
+- Compose credentials are local development defaults, labelled as such. Production secrets will come from a secret manager.
+- `verify.sh` hygiene step: no env files, keys, weights, meshes outside fixtures, or files over 5 MB would be committed.
+- Not yet present: authentication, authorization, rate limiting, CORS beyond localhost (Phase 2+).

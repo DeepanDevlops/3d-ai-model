@@ -2,28 +2,44 @@
 
 A multi-engine image-to-3D SaaS platform. It takes one to four labelled reference images and produces validated 3D assets, starting with printable binary STL.
 
-> **Status: Phase 0 — architecture baseline only.** There is no runnable application yet. Nothing in this repository generates 3D models today.
+> **Status: Phase 1 — monorepo skeleton.** The API, workers and web app start and report their health. **Nothing in this repository generates 3D models yet.** The only inference adapter is `mock-cube`, a development-only stand-in that always returns a unit cube and is refused in production.
 
-## What is here
-| Path | Purpose |
-|---|---|
-| `Image2Mesh_AI_PRD_Architecture_v1.docx` | Product requirements and architecture (source of truth) |
-| `Image2Mesh_AI_Phased_Implementation_Playbook_v1_1.docx` | Phase plan (source of truth for phase order) |
-| `master_prompt.txt` | Engineering brief for the build |
-| `CLAUDE.md` | Rules for AI-assisted development in this repo |
-| `docs/` | Requirements, architecture, ADRs, traceability, phase reports |
-| `scripts/verify_phase0.sh` | Phase 0 documentation consistency gate |
+## Quick start (macOS Apple Silicon or any CPU-only machine, no GPU)
+Needs Python 3.10+, Node 22.12+, and Docker Desktop running.
+```bash
+bash scripts/dev-setup.sh
+```
+```bash
+bash scripts/dev.sh deps
+```
+Then, in separate terminals: `bash scripts/dev.sh api`, `bash scripts/dev.sh inference`, `bash scripts/dev.sh geometry`, `bash scripts/dev.sh web`, and open http://127.0.0.1:3000.
 
-## Start reading
-1. `docs/phase-reports/PHASE_0_REPORT.md` — current status and what needs approval
-2. `docs/ARCHITECTURE.md` — proposed system design
-3. `docs/DECISIONS.md` — contradictions between the source documents and how they are resolved
-4. `docs/REQUIREMENT_TRACEABILITY.md` — every requirement mapped to a phase, module and tests
+Full details: [docs/DEVELOPMENT_SETUP.md](docs/DEVELOPMENT_SETUP.md).
 
 ## Verify
 ```bash
-bash scripts/verify_phase0.sh
+bash scripts/verify.sh
 ```
+This runs the docs gate, lint, strict type checks, unit, integration and smoke tests for every part of the repo.
+
+## Layout
+| Path | Purpose |
+|---|---|
+| `apps/api` | FastAPI control plane (modular monolith) |
+| `apps/web` | Next.js web app |
+| `workers/inference` | Model adapters behind a versioned contract (GPU models run remotely only) |
+| `workers/geometry` | Mesh analysis, repair and export (CPU, trimesh) |
+| `packages/contracts` | Shared Pydantic contracts, generated JSON Schemas and OpenAPI |
+| `packages/common` | Structured logging and worker heartbeats |
+| `infra/docker` | Local PostgreSQL and Redis |
+| `docs/` | Requirements, architecture, ADRs, traceability, phase reports |
+| `scripts/` | Setup, run, verify and contract export |
+
+## Start reading
+1. `docs/phase-reports/PHASE_1_REPORT.md` — current status
+2. `docs/ARCHITECTURE.md` — system design
+3. `docs/DECISIONS.md` — resolved contradictions and open decisions
+4. `docs/REQUIREMENT_TRACEABILITY.md` — every requirement mapped to a phase, module and tests
 
 ## Accuracy disclaimer
 Photos do not contain hidden surfaces, exact depth or guaranteed scale. This product will never claim 100% reconstruction accuracy. Outputs come with a quality report that states their limits.

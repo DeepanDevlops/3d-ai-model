@@ -1,0 +1,2 @@
+image2mesh-contracts
+redis<9,>=8.1

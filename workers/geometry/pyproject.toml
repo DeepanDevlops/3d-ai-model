@@ -1,0 +1,28 @@
+[project]
+name = "image2mesh-geometry"
+version = "0.1.0"
+description = "Image2Mesh geometry worker: mesh analysis, repair and export (CPU)."
+requires-python = ">=3.10"
+dependencies = [
+  "image2mesh-contracts",
+  "image2mesh-common",
+  "pydantic>=2.14,<3",
+  "pydantic-settings>=2.15,<3",
+  "redis>=8.1,<9",
+  "trimesh>=5.2.4,<5.3",
+  "numpy>=2.2,<3",
+  "scipy>=1.15,<2",  # trimesh needs a graph backend for split() (connected components)
+]
+
+[project.scripts]
+image2mesh-geometry = "image2mesh_geometry.main:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+image2mesh_geometry = ["py.typed"]

@@ -1,0 +1,40 @@
+# CI runs the same entry point as local development: scripts/verify.sh.
+# Not yet executed on GitHub: this repository has no remote (see Phase 1 report).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7   # major tag verified via git ls-remote on 2026-12-10
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.10"   # matches the local development interpreter
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22.19"    # matches local; jsdom pinned to 29.x for this reason
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - name: Install
+        run: bash scripts/dev-setup.sh
+
+      # Docker is available on ubuntu-latest runners, so verify.sh starts Postgres and Redis
+      # from infra/docker/compose.yaml exactly as on a developer machine.
+      - name: Verify (lint, types, unit, integration, smoke)
+        run: bash scripts/verify.sh

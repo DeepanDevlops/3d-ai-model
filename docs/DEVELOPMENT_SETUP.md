@@ -1,27 +1,67 @@
 # Development Setup
 
-Phase 0 has no app to run. This file records the verified local toolchain so Phase 1 can pin against it.
+Works on macOS Apple Silicon and needs **no GPU**: every AI path uses the clearly labelled `mock-cube` adapter. The same steps work on any CPU-only Linux or Intel Mac with the prerequisites below.
 
-## Machine (recorded 2026-12-10)
-| Item | Value |
-|---|---|
-| OS | macOS 15.2 (24C101), arm64 (Apple M1) |
-| RAM | 8 GB |
-| Free disk | ~63 GB |
-| Python | 3.10.13 |
-| Node / npm | v22.19.0 / 11.6.2 |
-| Docker | 29.2.1 |
-| Java | OpenJDK 21.0.11 (present; not used if ADR-0002 FastAPI is approved) |
-| git | 2.50.1 |
-| pnpm, uv | not installed |
+## Prerequisites (versions verified on the reference machine, 2026-12-10)
+| Tool | Minimum | Reference machine |
+|---|---|---|
+| Python | 3.10 | 3.10.13 |
+| Node.js | 22.12 | 22.19.0 (see D-24 for why jsdom is pinned to 29.x) |
+| npm | bundled with Node | 11.6.2 |
+| Docker Desktop (running) | Compose v2 | Docker 29.2.1, Compose 5.0.2 |
+
+Reference machine: MacBook Air M1, 8 GB RAM, macOS 15.2. Compose caps PostgreSQL at 512 MB and Redis at 192 MB.
+
+## First-time setup
+```bash
+bash scripts/dev-setup.sh
+```
+This creates `.venv/` with all Python packages installed in editable mode, runs `npm ci` in `apps/web`, and copies `.env.example` to `.env` if `.env` is missing. It takes about 30 seconds when caches are warm.
+
+## Run everything (one terminal per service)
+```bash
+bash scripts/dev.sh deps
+```
+```bash
+bash scripts/dev.sh api
+```
+```bash
+bash scripts/dev.sh inference
+```
+```bash
+bash scripts/dev.sh geometry
+```
+```bash
+bash scripts/dev.sh web
+```
+- Web: http://127.0.0.1:3000 shows live system status read from the API.
+- API: http://127.0.0.1:8000/api/v1/health/ready, with interactive docs at http://127.0.0.1:8000/api/docs (disabled when `APP_ENV=production`).
+- Each service starts and stops on its own. Readiness reports a worker as `degraded` until its heartbeat arrives (within about 5 s).
+
+Stop the dependencies with:
+```bash
+docker compose -f infra/docker/compose.yaml down
+```
+
+## Verify (the regression suite for every phase)
+```bash
+bash scripts/verify.sh
+```
+Use `--no-integration` to skip the Docker-backed steps. See `docs/TESTING.md`.
+
+## Ports
+| Service | Host port | Override |
+|---|---|---|
+| PostgreSQL (container) | 5433 | `IMAGE2MESH_PG_PORT` (5432 is often taken by a local PostgreSQL, D-23) |
+| Redis (container) | 6379 | `IMAGE2MESH_REDIS_PORT` |
+| API | 8000 | edit `scripts/dev.sh` |
+| Web | 3000 | edit `apps/web/package.json` |
+| Smoke test (verify.sh) | 8765 API, 8766 web | — |
+
+Redis logical databases: 0 for development, 13–15 for tests and the smoke test, so they never touch development data.
+
+## Configuration
+All settings come from environment variables (`.env` is loaded by `scripts/dev.sh`). See `.env.example` for every key. List values are JSON wrapped in single quotes, so that shells sourcing the file keep the inner quotes. `.env` is git-ignored. Never put production secrets in it.
 
 ## Known environment quirk
-`head` on this machine's PATH resolves first to `/Applications/XAMPP/xamppfiles/bin/head` (a Perl HTTP client), not coreutils. Scripts in this repo must call `/usr/bin/head` or avoid `head`.
-
-## Memory budget
-8 GB has to hold Docker (Postgres + Redis), Next.js dev server, API and the geometry worker. Phase 1 should cap container memory and avoid running a JVM alongside, which is one reason for ADR-0002.
-
-## Phase 0 command
-```bash
-bash scripts/verify_phase0.sh
-```
+On this machine `head` resolves first to XAMPP's Perl HTTP client (`/Applications/XAMPP/xamppfiles/bin/head`). Repo scripts use `/usr/bin/head` explicitly.

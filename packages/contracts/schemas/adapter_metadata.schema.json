@@ -1,0 +1,109 @@
+{
+  "$defs": {
+    "CapabilityStatus": {
+      "enum": [
+        "verified",
+        "experimental",
+        "unsupported"
+      ],
+      "title": "CapabilityStatus",
+      "type": "string"
+    },
+    "CommercialEligibility": {
+      "enum": [
+        "approved",
+        "pending_legal",
+        "blocked",
+        "not_applicable"
+      ],
+      "title": "CommercialEligibility",
+      "type": "string"
+    },
+    "InputMode": {
+      "enum": [
+        "single_image",
+        "multi_view"
+      ],
+      "title": "InputMode",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "capability_status": {
+      "$ref": "#/$defs/CapabilityStatus"
+    },
+    "commercial_eligibility": {
+      "$ref": "#/$defs/CommercialEligibility"
+    },
+    "input_modes": {
+      "items": {
+        "$ref": "#/$defs/InputMode"
+      },
+      "minItems": 1,
+      "title": "Input Modes",
+      "type": "array"
+    },
+    "is_mock": {
+      "title": "Is Mock",
+      "type": "boolean"
+    },
+    "known_limitations": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Known Limitations",
+      "type": "array"
+    },
+    "license_id": {
+      "minLength": 1,
+      "title": "License Id",
+      "type": "string"
+    },
+    "max_views": {
+      "maximum": 6,
+      "minimum": 1,
+      "title": "Max Views",
+      "type": "integer"
+    },
+    "min_vram_gb": {
+      "minimum": 0,
+      "title": "Min Vram Gb",
+      "type": "number"
+    },
+    "model_id": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Model Id",
+      "type": "string"
+    },
+    "output_types": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Output Types",
+      "type": "array"
+    },
+    "version": {
+      "minLength": 1,
+      "title": "Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "model_id",
+    "version",
+    "is_mock",
+    "input_modes",
+    "max_views",
+    "capability_status",
+    "license_id",
+    "commercial_eligibility",
+    "min_vram_gb",
+    "output_types"
+  ],
+  "title": "AdapterMetadata",
+  "type": "object"
+}
