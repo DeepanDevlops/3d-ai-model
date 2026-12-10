@@ -21,11 +21,15 @@ from image2mesh_api.errors import install_error_handlers
 from image2mesh_api.health import DependencyProbes, LiveProbes
 from image2mesh_api.mail import Mailer, build_mailer
 from image2mesh_api.middleware import request_context
+from image2mesh_api.modules.assets.router import router as storage_router
 from image2mesh_api.modules.identity.router import router as auth_router
+from image2mesh_api.modules.input_qa.preflight import Preflight, SandboxConfig
+from image2mesh_api.modules.input_qa.router import router as inputs_router
 from image2mesh_api.modules.projects.router import router as projects_router
 from image2mesh_api.modules.workspaces.router import invitations_router
 from image2mesh_api.modules.workspaces.router import router as workspaces_router
 from image2mesh_api.ratelimit import RateLimiter, RedisRateLimiter
+from image2mesh_api.storage import LocalObjectStore, Signer
 from image2mesh_common.logging import configure_logging
 
 
@@ -73,6 +77,18 @@ def create_app(
     app.state.mailer = mailer
     app.state.rate_limiter = rate_limiter
     app.state.session_factory = sessionmaker(bind=engine, expire_on_commit=False)
+    app.state.object_store = LocalObjectStore(settings.storage_dir)
+    app.state.signer = Signer(settings.storage_signing_key.get_secret_value().encode())
+    app.state.preflight = Preflight(
+        SandboxConfig(
+            max_bytes=settings.upload_max_bytes,
+            max_pixels=settings.upload_max_pixels,
+            min_short_side=settings.upload_min_short_side,
+            timeout_seconds=settings.imaging_timeout_seconds,
+            memory_mb=settings.imaging_memory_mb,
+        ),
+        settings.imaging_concurrency,
+    )
 
     # Middleware: the last one added runs first. Order on the way in:
     # request id -> CORS -> cross-site origin guard -> routes.
@@ -81,7 +97,7 @@ def create_app(
         CORSMiddleware,
         allow_origins=settings.cors_allowed_origins,
         allow_credentials=True,
-        allow_methods=["GET", "POST", "PATCH", "DELETE"],
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Content-Type", "Idempotency-Key", "X-Request-ID"],
         expose_headers=["X-Request-ID"],
     )
@@ -92,4 +108,6 @@ def create_app(
     app.include_router(workspaces_router)
     app.include_router(invitations_router)
     app.include_router(projects_router)
+    app.include_router(inputs_router)
+    app.include_router(storage_router)
     return app

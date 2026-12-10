@@ -145,6 +145,343 @@
         "title": "HealthStatus",
         "type": "string"
       },
+      "ImageLinks": {
+        "properties": {
+          "expires_in_seconds": {
+            "title": "Expires In Seconds",
+            "type": "integer"
+          },
+          "normalized": {
+            "title": "Normalized",
+            "type": "string"
+          },
+          "original": {
+            "title": "Original",
+            "type": "string"
+          },
+          "thumbnail": {
+            "title": "Thumbnail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "thumbnail",
+          "normalized",
+          "original",
+          "expires_in_seconds"
+        ],
+        "title": "ImageLinks",
+        "type": "object"
+      },
+      "ImageMetrics": {
+        "additionalProperties": false,
+        "properties": {
+          "background": {
+            "enum": [
+              "transparent",
+              "plain",
+              "complex"
+            ],
+            "title": "Background",
+            "type": "string"
+          },
+          "bright_fraction": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Bright Fraction",
+            "type": "number"
+          },
+          "dark_fraction": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Dark Fraction",
+            "type": "number"
+          },
+          "exif_orientation": {
+            "anyOf": [
+              {
+                "maximum": 8.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exif Orientation"
+          },
+          "has_alpha": {
+            "title": "Has Alpha",
+            "type": "boolean"
+          },
+          "height": {
+            "exclusiveMinimum": 0.0,
+            "title": "Height",
+            "type": "integer"
+          },
+          "luminance_std": {
+            "minimum": 0.0,
+            "title": "Luminance Std",
+            "type": "number"
+          },
+          "mean_luminance": {
+            "maximum": 255.0,
+            "minimum": 0.0,
+            "title": "Mean Luminance",
+            "type": "number"
+          },
+          "sharpness": {
+            "description": "Laplacian variance / intensity variance of the subject area at 512 px",
+            "minimum": 0.0,
+            "title": "Sharpness",
+            "type": "number"
+          },
+          "source_format": {
+            "enum": [
+              "JPEG",
+              "PNG",
+              "WEBP"
+            ],
+            "title": "Source Format",
+            "type": "string"
+          },
+          "subject_occupancy": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "None when it cannot be estimated",
+            "title": "Subject Occupancy"
+          },
+          "subject_touches_edge": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Touches Edge"
+          },
+          "transparent_fraction": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Transparent Fraction",
+            "type": "number"
+          },
+          "width": {
+            "description": "After orientation correction",
+            "exclusiveMinimum": 0.0,
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "width",
+          "height",
+          "source_format",
+          "has_alpha",
+          "transparent_fraction",
+          "sharpness",
+          "mean_luminance",
+          "dark_fraction",
+          "bright_fraction",
+          "luminance_std",
+          "background"
+        ],
+        "title": "ImageMetrics",
+        "type": "object"
+      },
+      "InputConfirm": {
+        "additionalProperties": false,
+        "properties": {
+          "acknowledged_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 64,
+            "title": "Acknowledged Warnings",
+            "type": "array"
+          },
+          "mode": {
+            "enum": [
+              "single",
+              "multi"
+            ],
+            "title": "Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode"
+        ],
+        "title": "InputConfirm",
+        "type": "object"
+      },
+      "InputImageOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "height": {
+            "title": "Height",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "links": {
+            "$ref": "#/components/schemas/ImageLinks"
+          },
+          "metrics": {
+            "$ref": "#/components/schemas/ImageMetrics"
+          },
+          "original_filename": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Filename"
+          },
+          "subject": {
+            "$ref": "#/components/schemas/SubjectAnalysis"
+          },
+          "view_role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "front",
+                  "back",
+                  "left",
+                  "right",
+                  "top",
+                  "bottom"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View Role"
+          },
+          "width": {
+            "title": "Width",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "view_role",
+          "original_filename",
+          "width",
+          "height",
+          "metrics",
+          "subject",
+          "links",
+          "created_at"
+        ],
+        "title": "InputImageOut",
+        "type": "object"
+      },
+      "InputSummary": {
+        "properties": {
+          "acknowledged_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Acknowledged Warnings",
+            "type": "array"
+          },
+          "can_confirm": {
+            "description": "True when no blocking issue remains",
+            "title": "Can Confirm",
+            "type": "boolean"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "enhancement": {
+            "const": "not_available",
+            "default": "not_available",
+            "description": "Optional enhancement is not implemented; originals are used as uploaded.",
+            "title": "Enhancement",
+            "type": "string"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/InputImageOut"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/IssueOut"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "mode": {
+            "description": "Confirmed mode, or the mode implied by the image count",
+            "enum": [
+              "single",
+              "multi"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "project_id": {
+            "format": "uuid",
+            "title": "Project Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "confirmed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "status",
+          "mode",
+          "confirmed_at",
+          "images",
+          "issues",
+          "acknowledged_warnings",
+          "can_confirm"
+        ],
+        "title": "InputSummary",
+        "type": "object"
+      },
       "InvitationAccept": {
         "additionalProperties": false,
         "properties": {
@@ -218,6 +555,74 @@
           "expires_at"
         ],
         "title": "InvitationOut",
+        "type": "object"
+      },
+      "IssueOut": {
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "image_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Image Ids",
+            "type": "array"
+          },
+          "key": {
+            "description": "Stable id; send it back in acknowledged_warnings to override",
+            "title": "Key",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "metric": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Metric",
+            "type": "object"
+          },
+          "overridable": {
+            "title": "Overridable",
+            "type": "boolean"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          }
+        },
+        "required": [
+          "key",
+          "code",
+          "severity",
+          "overridable",
+          "message",
+          "action",
+          "image_ids",
+          "metric"
+        ],
+        "title": "IssueOut",
         "type": "object"
       },
       "LoginRequest": {
@@ -560,6 +965,60 @@
         "title": "SessionOut",
         "type": "object"
       },
+      "Severity": {
+        "enum": [
+          "blocking",
+          "advisory",
+          "info"
+        ],
+        "title": "Severity",
+        "type": "string"
+      },
+      "SubjectAnalysis": {
+        "additionalProperties": false,
+        "properties": {
+          "analyzer": {
+            "description": "Implementation id, e.g. 'none'",
+            "title": "Analyzer",
+            "type": "string"
+          },
+          "category": {
+            "$ref": "#/components/schemas/SubjectCategory",
+            "default": "UNKNOWN"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confidence"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "analyzer",
+          "note"
+        ],
+        "title": "SubjectAnalysis",
+        "type": "object"
+      },
+      "SubjectCategory": {
+        "description": "Kept deliberately small. UNKNOWN is returned whenever no classifier is installed.",
+        "enum": [
+          "UNKNOWN"
+        ],
+        "title": "SubjectCategory",
+        "type": "string"
+      },
       "TokenRequest": {
         "additionalProperties": false,
         "properties": {
@@ -574,6 +1033,127 @@
           "token"
         ],
         "title": "TokenRequest",
+        "type": "object"
+      },
+      "UploadComplete": {
+        "additionalProperties": false,
+        "properties": {
+          "filename": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "view_role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "front",
+                  "back",
+                  "left",
+                  "right",
+                  "top",
+                  "bottom"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View Role"
+          }
+        },
+        "title": "UploadComplete",
+        "type": "object"
+      },
+      "UploadCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "content_type": {
+            "description": "Declared type. The server identifies the real format from the bytes.",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "title": "Content Type",
+            "type": "string"
+          },
+          "filename": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Filename"
+          },
+          "size_bytes": {
+            "exclusiveMinimum": 0.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content_type",
+          "size_bytes"
+        ],
+        "title": "UploadCreate",
+        "type": "object"
+      },
+      "UploadTicket": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "max_bytes": {
+            "title": "Max Bytes",
+            "type": "integer"
+          },
+          "method": {
+            "const": "PUT",
+            "default": "PUT",
+            "title": "Method",
+            "type": "string"
+          },
+          "upload_id": {
+            "format": "uuid",
+            "title": "Upload Id",
+            "type": "string"
+          },
+          "upload_url": {
+            "description": "Signed, single-use URL. PUT the raw file bytes here.",
+            "title": "Upload Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_id",
+          "upload_url",
+          "headers",
+          "expires_at",
+          "max_bytes"
+        ],
+        "title": "UploadTicket",
         "type": "object"
       },
       "UserOut": {
@@ -646,6 +1226,35 @@
         "title": "ValidationError",
         "type": "object"
       },
+      "ViewRoleUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "view_role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "front",
+                  "back",
+                  "left",
+                  "right",
+                  "top",
+                  "bottom"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "View Role"
+          }
+        },
+        "required": [
+          "view_role"
+        ],
+        "title": "ViewRoleUpdate",
+        "type": "object"
+      },
       "WorkspaceCreate": {
         "additionalProperties": false,
         "properties": {
@@ -715,6 +1324,68 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/assets/{asset_id}/content": {
+      "get": {
+        "operationId": "get_asset_content_api_v1_assets__asset_id__content_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Asset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expires",
+            "required": true,
+            "schema": {
+              "maximum": 1099511627776,
+              "minimum": 0,
+              "title": "Expires",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "signature",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Signature",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Asset Content",
+        "tags": [
+          "storage"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login_api_v1_auth_login_post",
@@ -1444,6 +2115,368 @@
         "summary": "Update Project",
         "tags": [
           "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/inputs": {
+      "get": {
+        "operationId": "get_inputs_api_v1_projects__project_id__inputs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InputSummary"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Inputs",
+        "tags": [
+          "inputs"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/inputs/confirm": {
+      "post": {
+        "operationId": "confirm_inputs_api_v1_projects__project_id__inputs_confirm_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InputConfirm"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Inputs",
+        "tags": [
+          "inputs"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/inputs/{image_id}": {
+      "delete": {
+        "operationId": "remove_input_api_v1_projects__project_id__inputs__image_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "image_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Image Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Input",
+        "tags": [
+          "inputs"
+        ]
+      },
+      "patch": {
+        "operationId": "update_input_api_v1_projects__project_id__inputs__image_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "image_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Image Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViewRoleUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Input",
+        "tags": [
+          "inputs"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/uploads": {
+      "post": {
+        "operationId": "start_upload_api_v1_projects__project_id__uploads_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadTicket"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Upload",
+        "tags": [
+          "inputs"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/uploads/{upload_id}/complete": {
+      "post": {
+        "operationId": "complete_upload_api_v1_projects__project_id__uploads__upload_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadComplete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InputImageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Complete Upload",
+        "tags": [
+          "inputs"
+        ]
+      }
+    },
+    "/api/v1/uploads/{upload_id}": {
+      "put": {
+        "operationId": "put_upload_bytes_api_v1_uploads__upload_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "upload_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Upload Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expires",
+            "required": true,
+            "schema": {
+              "maximum": 1099511627776,
+              "minimum": 0,
+              "title": "Expires",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "signature",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9a-f]{64}$",
+              "title": "Signature",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Upload Bytes",
+        "tags": [
+          "storage"
         ]
       }
     },

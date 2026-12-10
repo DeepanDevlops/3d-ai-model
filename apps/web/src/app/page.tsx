@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { SystemStatus } from "@/components/SystemStatus";
 import { fetchHealth } from "@/lib/health";
 
@@ -11,8 +13,11 @@ export default async function HomePage() {
     <main>
       <h1>Image2Mesh AI</h1>
       <p>
-        Development skeleton (Phase 1). No 3D generation is available yet. Features appear here only
-        once they are implemented and tested.
+        Development build (Phase 3). You can sign in, create projects and upload reference images,
+        which are checked for quality. No 3D generation is available yet.
+      </p>
+      <p>
+        <Link href="/login">Sign in</Link> · <Link href="/projects">Projects</Link>
       </p>
       <SystemStatus result={result} />
     </main>

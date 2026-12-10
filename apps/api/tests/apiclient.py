@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import uuid
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI
@@ -56,6 +57,9 @@ class User:
 
     def delete(self, url: str, **kw: Any) -> Response:
         return self.client.delete(url, **kw)
+
+    def put(self, url: str, **kw: Any) -> Response:
+        return self.client.put(url, **kw)
 
 
 def new_client(app: FastAPI) -> TestClient:
@@ -114,3 +118,45 @@ def without_request_id(r: Response) -> dict[str, Any]:
     assert isinstance(body, dict)
     body["error"].pop("request_id", None)
     return body
+
+
+# --------------------------------------------------------------------------- uploads
+
+FIXTURE_IMAGES = Path(__file__).resolve().parents[3] / "tests" / "fixtures" / "images"
+CONTENT_TYPES = {".jpg": "image/jpeg", ".png": "image/png", ".webp": "image/webp"}
+
+
+def new_project(user: User, name: str = "Figurine") -> str:
+    r = user.post(
+        "/api/v1/projects", json={"workspace_id": str(user.personal_workspace_id), "name": name}
+    )
+    assert r.status_code == 201, r.text
+    pid = r.json()["id"]
+    assert isinstance(pid, str)
+    return pid
+
+
+def start_upload(user: User, project_id: str, data: bytes, content_type: str) -> Response:
+    return user.post(
+        f"/api/v1/projects/{project_id}/uploads",
+        json={"content_type": content_type, "size_bytes": len(data)},
+    )
+
+
+def upload_image(
+    user: User, project_id: str, fixture: str, view_role: str | None = None
+) -> Response:
+    """Start, PUT and complete one upload; returns the completion response."""
+    path = FIXTURE_IMAGES / fixture
+    data = path.read_bytes()
+    r = start_upload(user, project_id, data, CONTENT_TYPES.get(path.suffix, "image/jpeg"))
+    assert r.status_code == 201, r.text
+    ticket = r.json()
+    put = user.put(ticket["upload_url"], content=data, headers=ticket["headers"])
+    assert put.status_code == 204, put.text
+    body: dict[str, Any] = {"filename": fixture}
+    if view_role is not None:
+        body["view_role"] = view_role
+    return user.post(
+        f"/api/v1/projects/{project_id}/uploads/{ticket['upload_id']}/complete", json=body
+    )

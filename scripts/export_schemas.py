@@ -12,13 +12,22 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from image2mesh_contracts import AdapterMetadata, ErrorEnvelope, HealthReport, WorkerHeartbeat
+from image2mesh_contracts import (
+    AdapterMetadata,
+    ErrorEnvelope,
+    HealthReport,
+    ImageAnalysis,
+    ImageRejection,
+    WorkerHeartbeat,
+)
 
 SCHEMA_DIR = Path(__file__).resolve().parent.parent / "packages" / "contracts" / "schemas"
 MODELS: dict[str, type[BaseModel]] = {
     "adapter_metadata": AdapterMetadata,
     "error_envelope": ErrorEnvelope,
     "health_report": HealthReport,
+    "image_analysis": ImageAnalysis,
+    "image_rejection": ImageRejection,
     "worker_heartbeat": WorkerHeartbeat,
 }
 

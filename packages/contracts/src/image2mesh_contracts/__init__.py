@@ -13,9 +13,19 @@ from image2mesh_contracts.adapter import (
 )
 from image2mesh_contracts.errors import ErrorBody, ErrorEnvelope
 from image2mesh_contracts.health import ComponentHealth, HealthReport, HealthStatus
+from image2mesh_contracts.imaging import (
+    Fingerprint,
+    ImageAnalysis,
+    ImageMetrics,
+    ImageRejection,
+    QAIssue,
+    Severity,
+    SubjectAnalysis,
+    SubjectCategory,
+)
 from image2mesh_contracts.worker import WorkerHeartbeat, WorkerKind
 
-CONTRACTS_VERSION = "0.1.0"
+CONTRACTS_VERSION = "0.2.0"
 
 __all__ = [
     "CONTRACTS_VERSION",
@@ -25,9 +35,17 @@ __all__ = [
     "ComponentHealth",
     "ErrorBody",
     "ErrorEnvelope",
+    "Fingerprint",
     "HealthReport",
     "HealthStatus",
+    "ImageAnalysis",
+    "ImageMetrics",
+    "ImageRejection",
     "InputMode",
+    "QAIssue",
+    "Severity",
+    "SubjectAnalysis",
+    "SubjectCategory",
     "WorkerHeartbeat",
     "WorkerKind",
 ]

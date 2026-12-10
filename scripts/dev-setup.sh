@@ -10,7 +10,7 @@ PY=${PYTHON:-python3}
 [[ -d .venv ]] || "$PY" -m venv .venv
 .venv/bin/pip install --quiet --upgrade pip
 .venv/bin/pip install --quiet \
-  -e packages/contracts -e packages/common \
+  -e packages/contracts -e packages/common -e packages/imaging \
   -e apps/api -e workers/inference -e workers/geometry \
   -r requirements-dev.txt
 

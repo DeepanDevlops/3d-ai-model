@@ -29,11 +29,20 @@ For a downgrade in development only: `.venv/bin/alembic -c apps/api/alembic.ini 
 
 All primary keys are random UUIDv4, so ids reveal nothing about other tenants' row counts or creation order. Constraint names follow a fixed naming convention (`apps/api/src/image2mesh_api/db.py`).
 
+## Implemented tables (Phase 3, migration `0002`)
+| Table | Purpose and key rules |
+|---|---|
+| uploads | One signed upload slot: declared type/size, quarantine key, status `pending → received → completed / rejected / expired`, SHA-256, expiry. |
+| assets | One stored object each: kind (`original`, `normalized`, `thumbnail`), unique storage key, size, SHA-256, status `stored → purge_pending → purged` (row kept as a tombstone). |
+| input_images | Accepted image: links to its upload and three assets, `view_role` (6 values), width/height, the sandbox `analysis` (JSONB, contract `ImageAnalysis`). Partial unique indexes: one active image per role, one active image per SHA-256, per project. |
+| input_sets | One row per project: `draft`/`confirmed`, mode `single`/`multi`, acknowledged warning keys, revision, who/when confirmed. Reset to draft on every change. |
+
+All four carry `workspace_id` and `project_id` (RESTRICT foreign keys), like every tenant table.
+
 ## Planned entities (PRD §9, extended by PB)
 | Entity | Key fields | Phase |
 |---|---|---|
-| asset | id, workspace_id, project_id, type (source_image, normalized_image, raw_mesh, derived_mesh, preview, stl, manifest…), object_key, checksum, size, mime, parent_asset_id, retention_until | 3 |
-| input_view | id, project_id, asset_id, view_role, sequence, qa_json | 3 |
+| asset (extensions) | further kinds (raw_mesh, derived_mesh, preview, stl, manifest…), parent_asset_id, retention_until | 4B+ |
 | model_registry | id, model_id, version, adapter, capabilities_json, resource_profile, license_id, commercial_eligibility, capability_status, is_mock, enabled, health | 4 |
 | generation_job | id, workspace_id, project_id, requested_by, status, idempotency_key, settings_json, route_plan_json, model_id, model_version, attempts, lease_owner, lease_expires_at, timestamps | 4B |
 | job_stage | id, job_id, stage, attempt, status, started_at, finished_at, duration_ms, error_code, safe_message, diagnostics_ref | 4B |

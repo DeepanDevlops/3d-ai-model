@@ -19,10 +19,14 @@ pytestmark = pytest.mark.integration
 
 EXPECTED_TABLES = {
     "alembic_version",
+    "assets",
     "audit_events",
     "auth_sessions",
     "email_tokens",
+    "input_images",
+    "input_sets",
     "projects",
+    "uploads",
     "users",
     "workspace_invitations",
     "workspace_members",

@@ -1,0 +1,318 @@
+{
+  "$defs": {
+    "Fingerprint": {
+      "additionalProperties": false,
+      "description": "Compact features used for cross-view checks without re-reading pixels.",
+      "properties": {
+        "dhash": {
+          "pattern": "^[0-9a-f]{16}$",
+          "title": "Dhash",
+          "type": "string"
+        },
+        "dhash_mirrored": {
+          "pattern": "^[0-9a-f]{16}$",
+          "title": "Dhash Mirrored",
+          "type": "string"
+        },
+        "hue_histogram": {
+          "items": {
+            "type": "number"
+          },
+          "maxItems": 16,
+          "minItems": 16,
+          "title": "Hue Histogram",
+          "type": "array"
+        }
+      },
+      "required": [
+        "dhash",
+        "dhash_mirrored",
+        "hue_histogram"
+      ],
+      "title": "Fingerprint",
+      "type": "object"
+    },
+    "ImageMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "background": {
+          "enum": [
+            "transparent",
+            "plain",
+            "complex"
+          ],
+          "title": "Background",
+          "type": "string"
+        },
+        "bright_fraction": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Bright Fraction",
+          "type": "number"
+        },
+        "dark_fraction": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Dark Fraction",
+          "type": "number"
+        },
+        "exif_orientation": {
+          "anyOf": [
+            {
+              "maximum": 8,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exif Orientation"
+        },
+        "has_alpha": {
+          "title": "Has Alpha",
+          "type": "boolean"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "title": "Height",
+          "type": "integer"
+        },
+        "luminance_std": {
+          "minimum": 0,
+          "title": "Luminance Std",
+          "type": "number"
+        },
+        "mean_luminance": {
+          "maximum": 255,
+          "minimum": 0,
+          "title": "Mean Luminance",
+          "type": "number"
+        },
+        "sharpness": {
+          "description": "Laplacian variance / intensity variance of the subject area at 512 px",
+          "minimum": 0,
+          "title": "Sharpness",
+          "type": "number"
+        },
+        "source_format": {
+          "enum": [
+            "JPEG",
+            "PNG",
+            "WEBP"
+          ],
+          "title": "Source Format",
+          "type": "string"
+        },
+        "subject_occupancy": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "None when it cannot be estimated",
+          "title": "Subject Occupancy"
+        },
+        "subject_touches_edge": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Subject Touches Edge"
+        },
+        "transparent_fraction": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Transparent Fraction",
+          "type": "number"
+        },
+        "width": {
+          "description": "After orientation correction",
+          "exclusiveMinimum": 0,
+          "title": "Width",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "width",
+        "height",
+        "source_format",
+        "has_alpha",
+        "transparent_fraction",
+        "sharpness",
+        "mean_luminance",
+        "dark_fraction",
+        "bright_fraction",
+        "luminance_std",
+        "background"
+      ],
+      "title": "ImageMetrics",
+      "type": "object"
+    },
+    "QAIssue": {
+      "additionalProperties": false,
+      "properties": {
+        "action": {
+          "description": "What the user can do about it",
+          "minLength": 1,
+          "title": "Action",
+          "type": "string"
+        },
+        "code": {
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "title": "Code",
+          "type": "string"
+        },
+        "message": {
+          "description": "What was found, in plain language",
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "metric": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Metric",
+          "type": "object"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        }
+      },
+      "required": [
+        "code",
+        "severity",
+        "message",
+        "action"
+      ],
+      "title": "QAIssue",
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "blocking",
+        "advisory",
+        "info"
+      ],
+      "title": "Severity",
+      "type": "string"
+    },
+    "SubjectAnalysis": {
+      "additionalProperties": false,
+      "properties": {
+        "analyzer": {
+          "description": "Implementation id, e.g. 'none'",
+          "title": "Analyzer",
+          "type": "string"
+        },
+        "category": {
+          "$ref": "#/$defs/SubjectCategory",
+          "default": "UNKNOWN"
+        },
+        "confidence": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Confidence"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "analyzer",
+        "note"
+      ],
+      "title": "SubjectAnalysis",
+      "type": "object"
+    },
+    "SubjectCategory": {
+      "description": "Kept deliberately small. UNKNOWN is returned whenever no classifier is installed.",
+      "enum": [
+        "UNKNOWN"
+      ],
+      "title": "SubjectCategory",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Sandbox result for an accepted image.",
+  "properties": {
+    "fingerprint": {
+      "$ref": "#/$defs/Fingerprint"
+    },
+    "issues": {
+      "items": {
+        "$ref": "#/$defs/QAIssue"
+      },
+      "title": "Issues",
+      "type": "array"
+    },
+    "metrics": {
+      "$ref": "#/$defs/ImageMetrics"
+    },
+    "normalized_file": {
+      "description": "File name inside the sandbox output directory",
+      "title": "Normalized File",
+      "type": "string"
+    },
+    "status": {
+      "const": "accepted",
+      "default": "accepted",
+      "title": "Status",
+      "type": "string"
+    },
+    "subject": {
+      "$ref": "#/$defs/SubjectAnalysis"
+    },
+    "thumbnail_file": {
+      "title": "Thumbnail File",
+      "type": "string"
+    }
+  },
+  "required": [
+    "metrics",
+    "fingerprint",
+    "subject",
+    "issues",
+    "normalized_file",
+    "thumbnail_file"
+  ],
+  "title": "ImageAnalysis",
+  "type": "object"
+}

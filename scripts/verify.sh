@@ -32,8 +32,8 @@ SMOKE_DB_URL="postgresql://image2mesh:image2mesh_dev_only@127.0.0.1:5433/image2m
 phase0_docs()   { bash scripts/verify_phase0.sh >/tmp/image2mesh-phase0.log 2>&1 || { cat /tmp/image2mesh-phase0.log; return 1; }; tail -1 /tmp/image2mesh-phase0.log; }
 py_format()     { $PY/ruff format --check .; }
 py_lint()       { $PY/ruff check .; }
-py_types()      { $PY/mypy packages/contracts/src packages/common/src apps/api/src apps/api/migrations workers/inference/src workers/geometry/src scripts tests/architecture \
-                  packages/contracts/tests packages/common/tests apps/api/tests workers/inference/tests workers/geometry/tests; }
+py_types()      { $PY/mypy packages/contracts/src packages/common/src packages/imaging/src apps/api/src apps/api/migrations workers/inference/src workers/geometry/src scripts tests/architecture \
+                  packages/contracts/tests packages/common/tests packages/imaging/tests apps/api/tests workers/inference/tests workers/geometry/tests; }
 contracts()     { $PY/python scripts/export_schemas.py --check && $PY/python scripts/export_openapi.py --check && echo "schemas and OpenAPI up to date"; }
 py_unit()       { $PY/pytest -m "not integration" -q; }
 web_lint()      { (cd apps/web && npm run --silent lint); }
@@ -77,7 +77,7 @@ smoke() (
   set -a; . ./.env.example; set +a
   docker compose -f infra/docker/compose.yaml exec -T postgres psql -q -U image2mesh -d postgres \
     -c "DROP DATABASE IF EXISTS image2mesh_smoke WITH (FORCE)" -c "CREATE DATABASE image2mesh_smoke" || return 1
-  export APP_ENV=development LOG_LEVEL=WARNING DATABASE_URL=$SMOKE_DB_URL REDIS_URL=$SMOKE_REDIS_URL MAIL_DIR=$logdir/mail
+  export APP_ENV=development LOG_LEVEL=WARNING DATABASE_URL=$SMOKE_DB_URL REDIS_URL=$SMOKE_REDIS_URL MAIL_DIR=$logdir/mail STORAGE_DIR=$logdir/storage API_PUBLIC_URL=http://127.0.0.1:8765
   $PY/alembic -c apps/api/alembic.ini upgrade head >"$logdir/migrate.log" 2>&1 || { echo "migration failed"; cat "$logdir/migrate.log"; return 1; }
   echo "migrated empty smoke database to head"
   export HEARTBEAT_INTERVAL_SECONDS=1 HEARTBEAT_TTL_SECONDS=3 API_BASE_URL=http://127.0.0.1:8765

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import uuid
 from typing import Annotated, Literal
 
@@ -9,6 +10,8 @@ from fastapi import APIRouter, Query, status
 
 from image2mesh_api import pagination
 from image2mesh_api.db import UowDep
+from image2mesh_api.modules.assets import service as assets
+from image2mesh_api.modules.assets.deps import StoreDep
 from image2mesh_api.modules.identity.deps import CurrentUser
 from image2mesh_api.modules.projects import service
 from image2mesh_api.modules.projects.models import Project
@@ -20,6 +23,7 @@ from image2mesh_api.modules.projects.schemas import (
     ProjectUpdate,
 )
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/projects", tags=["projects"])
 
 
@@ -89,7 +93,17 @@ def update_project(
 @router.delete(
     "/{project_id}", status_code=status.HTTP_202_ACCEPTED, response_model=DeletionScheduled
 )
-def delete_project(project_id: uuid.UUID, auth: CurrentUser, uow: UowDep) -> DeletionScheduled:
+def delete_project(
+    project_id: uuid.UUID, auth: CurrentUser, uow: UowDep, store: StoreDep
+) -> DeletionScheduled:
     service.delete(uow, auth, project_id)
     uow.commit()
+    # Delete stored files now; anything that fails is retried by the maintenance command.
+    try:
+        assets.expire_uploads(uow.db, store, project_id=project_id)
+        assets.purge_pending(uow.db, store, project_id=project_id, request_id=uow.request_id)
+        uow.commit()
+    except Exception:
+        uow.db.rollback()
+        logger.exception("purge after project deletion failed; maintenance will retry")
     return DeletionScheduled(project_id=project_id)

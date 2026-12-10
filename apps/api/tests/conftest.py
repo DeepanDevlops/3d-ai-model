@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import os
+import tempfile
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import psycopg
 import pytest
@@ -41,8 +43,15 @@ def make_settings(**overrides: object) -> Settings:
         "app_env": "test",
         "database_url": SecretStr("postgresql://unused"),
         "redis_url": SecretStr("redis://unused"),
+        # Never write test uploads into the repository's .storage directory.
+        "storage_dir": Path(tempfile.mkdtemp(prefix="i2m-storage-")),
     }
     values.update(overrides)
+    if values["app_env"] == "production":
+        # Production refuses the development signing key; tests use a throwaway one.
+        values.setdefault(
+            "storage_signing_key", SecretStr("test-production-signing-key-" + "x" * 20)
+        )
     return Settings.model_validate(values)
 
 
@@ -99,11 +108,21 @@ def mailer() -> MemoryMailer:
 
 
 @pytest.fixture
-def app(clean_state: str, mailer: MemoryMailer) -> Iterator[FastAPI]:
+def app_overrides() -> dict[str, object]:
+    """Override in a test module to change settings for the ``app`` fixture."""
+    return {}
+
+
+@pytest.fixture
+def app(
+    clean_state: str, mailer: MemoryMailer, tmp_path: Path, app_overrides: dict[str, object]
+) -> Iterator[FastAPI]:
     settings = make_settings(
         database_url=SecretStr(clean_state),
         redis_url=SecretStr(os.environ["REDIS_URL"]),
         cors_allowed_origins=["http://localhost:3000"],
+        storage_dir=tmp_path / "storage",
+        **app_overrides,
     )
     application = create_app(settings, FakeProbes(), mailer=mailer)
     with TestClient(application):  # runs lifespan so the engine is disposed afterwards

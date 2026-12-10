@@ -21,7 +21,17 @@ import psycopg
 import pytest
 from fastapi import FastAPI
 
-from .apiclient import MemoryMailer, User, add_member, make_user, new_client, without_request_id
+from .apiclient import (
+    FIXTURE_IMAGES,
+    MemoryMailer,
+    User,
+    add_member,
+    make_user,
+    new_client,
+    start_upload,
+    upload_image,
+    without_request_id,
+)
 
 pytestmark = pytest.mark.integration
 
@@ -36,6 +46,9 @@ class Victim:
     invitation_id: str
     member_id: str
     session_id: str
+    image_id: str
+    upload_id: str
+    thumbnail_url: str
 
 
 @pytest.fixture
@@ -54,6 +67,11 @@ def world(app: FastAPI, mailer: MemoryMailer) -> tuple[User, Victim]:
         return pid
 
     pid, archived, deleted = project("Secret"), project("Old"), project("Gone")
+    image = upload_image(b, pid, "good_front.jpg", "front")
+    assert image.status_code == 201, image.text
+    data = (FIXTURE_IMAGES / "good_back.jpg").read_bytes()
+    ticket = start_upload(b, pid, data, "image/jpeg").json()
+    assert b.put(ticket["upload_url"], content=data).status_code == 204  # received, not completed
     assert b.patch(f"/api/v1/projects/{archived}", json={"status": "archived"}).status_code == 200
     assert b.delete(f"/api/v1/projects/{deleted}").status_code == 202
     r = b.post(f"/api/v1/workspaces/{ws}/invitations", json={"email": "pending@example.test"})
@@ -68,6 +86,9 @@ def world(app: FastAPI, mailer: MemoryMailer) -> tuple[User, Victim]:
         invitation_id=r.json()["id"],
         member_id=str(colleague.id),
         session_id=sessions[0]["id"],
+        image_id=image.json()["id"],
+        upload_id=ticket["upload_id"],
+        thumbnail_url=image.json()["links"]["thumbnail"],
     )
 
 
@@ -99,7 +120,25 @@ ATTACKS: list[Attack] = [
     Attack("GET", "/api/v1/projects", query="workspace_id={workspace_id}&include_archived=true"),
     Attack("POST", "/api/v1/projects", {"workspace_id": "{workspace_id}", "name": "planted"}),
     Attack("DELETE", "/api/v1/auth/sessions/{session_id}"),
+    # Phase 3: uploads and inputs
+    Attack(
+        "POST",
+        "/api/v1/projects/{project_id}/uploads",
+        {"content_type": "image/jpeg", "size_bytes": 1000},
+    ),
+    Attack("POST", "/api/v1/projects/{project_id}/uploads/{upload_id}/complete", {}),
+    Attack("GET", "/api/v1/projects/{project_id}/inputs"),
+    Attack("PATCH", "/api/v1/projects/{project_id}/inputs/{image_id}", {"view_role": "back"}),
+    Attack("DELETE", "/api/v1/projects/{project_id}/inputs/{image_id}"),
+    Attack("POST", "/api/v1/projects/{project_id}/inputs/confirm", {"mode": "single"}),
 ]
+
+# Capability URLs: the HMAC signature is the credential (no session). Tested below for
+# "invalid signature looks the same whether or not the resource exists".
+SIGNED = {
+    ("PUT", "/api/v1/uploads/{upload_id}"),
+    ("GET", "/api/v1/assets/{asset_id}/content"),
+}
 
 
 def _fill(template: Any, ids: dict[str, str]) -> Any:
@@ -123,13 +162,23 @@ def _victim_ids(v: Victim, project_id: str) -> dict[str, str]:
         "user_id": v.member_id,
         "invitation_id": v.invitation_id,
         "session_id": v.session_id,
+        "image_id": v.image_id,
+        "upload_id": v.upload_id,
     }
 
 
 def _random_ids() -> dict[str, str]:
     return {
         k: str(uuid.uuid4())
-        for k in ("workspace_id", "project_id", "user_id", "invitation_id", "session_id")
+        for k in (
+            "workspace_id",
+            "project_id",
+            "user_id",
+            "invitation_id",
+            "session_id",
+            "image_id",
+            "upload_id",
+        )
     }
 
 
@@ -176,7 +225,15 @@ def _snapshot(v: Victim) -> dict[str, Any]:
         "invitations": b.get(f"/api/v1/workspaces/{ws}/invitations").json(),
         "projects": b.get(f"/api/v1/projects?workspace_id={ws}&include_archived=true").json(),
         "sessions": len(b.get("/api/v1/auth/sessions").json()),
+        "inputs": _strip_links(b.get(f"/api/v1/projects/{v.project_id}/inputs").json()),
     }
+
+
+def _strip_links(summary: dict[str, Any]) -> dict[str, Any]:
+    """Signed links change with every read; compare everything else."""
+    for image in summary.get("images", []):
+        image.pop("links", None)
+    return summary
 
 
 def test_mixed_ids_cannot_cross_tenants(world: tuple[User, Victim]) -> None:
@@ -187,6 +244,16 @@ def test_mixed_ids_cannot_cross_tenants(world: tuple[User, Victim]) -> None:
         ("PATCH", f"/api/v1/workspaces/{own}/members/{victim.member_id}", {"role": "admin"}),
         ("DELETE", f"/api/v1/workspaces/{own}/members/{victim.member_id}", None),
         ("DELETE", f"/api/v1/workspaces/{own}/invitations/{victim.invitation_id}", None),
+    ]:
+        r = attacker.client.request(method, path, json=body)
+        assert r.status_code == 404, (path, r.text)
+    # Own project combined with the victim's image or upload id.
+    r = attacker.post("/api/v1/projects", json={"workspace_id": own, "name": "Mine"})
+    mine = r.json()["id"]
+    for method, path, body in [
+        ("PATCH", f"/api/v1/projects/{mine}/inputs/{victim.image_id}", {"view_role": "top"}),
+        ("DELETE", f"/api/v1/projects/{mine}/inputs/{victim.image_id}", None),
+        ("POST", f"/api/v1/projects/{mine}/uploads/{victim.upload_id}/complete", {}),
     ]:
         r = attacker.client.request(method, path, json=body)
         assert r.status_code == 404, (path, r.text)
@@ -235,7 +302,7 @@ def _routes(app: FastAPI) -> set[tuple[str, str]]:
 
 def test_every_route_is_classified(app: FastAPI) -> None:
     covered = {(a.method, a.path) for a in ATTACKS}
-    unclassified = _routes(app) - PUBLIC - SELF_ONLY - covered
+    unclassified = _routes(app) - PUBLIC - SELF_ONLY - SIGNED - covered
     assert not unclassified, (
         f"add these routes to the tenant isolation suite: {sorted(unclassified)}"
     )
@@ -244,6 +311,29 @@ def test_every_route_is_classified(app: FastAPI) -> None:
 def test_every_non_public_route_requires_a_session(app: FastAPI) -> None:
     anonymous = new_client(app)
     ids = _random_ids()
-    for method, path in sorted(_routes(app) - PUBLIC):
+    for method, path in sorted(_routes(app) - PUBLIC - SIGNED):
         r = anonymous.request(method, _fill(path, ids), json={})
         assert r.status_code == 401, (method, path, r.status_code)
+
+
+def test_signed_routes_reject_unsigned_or_forged_requests_uniformly(
+    app: FastAPI, world: tuple[User, Victim]
+) -> None:
+    """Without a valid signature, a real resource and a made-up one answer identically, and
+    a session (even the owner's) does not substitute for the signature."""
+    attacker, victim = world
+    real_asset = victim.thumbnail_url.split("/api/v1/assets/")[1].split("/")[0]
+    forged = "expires=9999999999&signature=" + "0" * 64
+    anonymous = new_client(app)
+    for client in (anonymous, attacker.client, victim.user.client):
+        for real, fake in [
+            (f"/api/v1/assets/{real_asset}/content", f"/api/v1/assets/{uuid.uuid4()}/content"),
+            (f"/api/v1/uploads/{victim.upload_id}", f"/api/v1/uploads/{uuid.uuid4()}"),
+        ]:
+            method = "GET" if "assets" in real else "PUT"
+            r1 = client.request(method, f"{real}?{forged}", content=b"x")
+            r2 = client.request(method, f"{fake}?{forged}", content=b"x")
+            assert r1.status_code == r2.status_code == 403, (real, r1.text)
+            assert without_request_id(r1) == without_request_id(r2)
+            r3 = client.request(method, real, content=b"x")  # no signature at all
+            assert r3.status_code == 422

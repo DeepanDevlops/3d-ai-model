@@ -4,26 +4,32 @@ Lookup order for a project id: load the project (ignoring deleted ones), then ch
 caller's membership of *its* workspace. A missing project and a project in a workspace the
 caller does not belong to both raise the same ``not_found()``.
 
-Deletion (FR-003): the project is marked ``deleted`` immediately (it disappears from every
-endpoint) and a ``project.deletion_requested`` audit event is written. Purging stored
-artifacts is added with object storage in Phase 3; in Phase 2 a project has no artifacts.
+Deletion (FR-003, D-31): the project is marked ``deleted`` immediately (it disappears from
+every endpoint), a ``project.deletion_requested`` audit event is written, and all its stored
+objects are marked for purging. The router deletes them right after commit; the
+maintenance command (``python -m image2mesh_api.maintenance``) retries anything left.
 """
 
 from __future__ import annotations
 
 import uuid
+from typing import TypeAlias
 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from image2mesh_api import pagination
 from image2mesh_api.db import UnitOfWork, utcnow
-from image2mesh_api.errors import not_found
+from image2mesh_api.errors import AppError, not_found
+from image2mesh_api.modules.assets import service as assets
 from image2mesh_api.modules.audit import service as audit
 from image2mesh_api.modules.identity.service import Authenticated
 from image2mesh_api.modules.projects.models import Project
 from image2mesh_api.modules.workspaces import service as workspaces
 from image2mesh_api.modules.workspaces.roles import Action
+
+# Exported for type annotations in other modules.
+ProjectRecord: TypeAlias = Project
 
 
 def _load(db: Session, auth: Authenticated, project_id: uuid.UUID, action: Action) -> Project:
@@ -35,6 +41,19 @@ def _load(db: Session, auth: Authenticated, project_id: uuid.UUID, action: Actio
     if project is None:
         raise not_found()
     workspaces.require(db, project.workspace_id, auth.user_id, action)
+    return project
+
+
+def require_project(
+    db: Session, auth: Authenticated, project_id: uuid.UUID, action: Action
+) -> Project:
+    """For other modules: the project if the caller may perform ``action`` on it, else 404/403.
+
+    Edits (anything but viewing) also require the project to be active, not archived.
+    """
+    project = _load(db, auth, project_id, action)
+    if action is not Action.VIEW_WORKSPACE and project.status != "active":
+        raise AppError(409, "PROJECT_ARCHIVED", "Restore the project before changing it.")
     return project
 
 
@@ -146,5 +165,7 @@ def delete(uow: UnitOfWork, auth: Authenticated, project_id: uuid.UUID) -> None:
         target_type="project",
         target_id=project.id,
         request_id=uow.request_id,
-        details={"artifact_purge": "not_applicable_until_phase_3"},
+        details={"artifact_purge": "scheduled"},
     )
+    # Stored files are deleted after commit (router) or by the maintenance command.
+    assets.mark_project_for_purge(uow.db, project.id)

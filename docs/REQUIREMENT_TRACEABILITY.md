@@ -1,6 +1,6 @@
 # Requirement Traceability Matrix
 
-Status values: **Done** (implemented and tested), **Partial** (tested foundation exists, more work in a later phase), **Documented** (design artifact exists), **Planned** (assigned to a phase, not built), **Open** (needs a decision). As of Phase 2, accounts, workspaces and projects are implemented in the API (no web UI yet, D-34). The Partial rows are foundations that later phases extend.
+Status values: **Done** (implemented and tested), **Partial** (tested foundation exists, more work in a later phase), **Documented** (design artifact exists), **Planned** (assigned to a phase, not built), **Open** (needs a decision). As of Phase 3, accounts, workspaces, projects, secure image upload and input preflight are implemented, with a minimal web UI (D-42). The Partial rows are foundations that later phases extend.
 
 Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and `W-geo` the geometry worker. Tests are planned test suites (names may be refined in their phase).
 
@@ -8,7 +8,7 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | ID | Phase(s) | Module(s) | Planned tests | Status |
 |---|---|---|---|---|
 | POL-01 | 3, 7, 9, 10 | input_qa, exports, web | UI copy review; quality report contains uncertainty | Documented |
-| POL-02 | 3 | input_qa | enhancement keeps original; UI compare | Planned |
+| POL-02 | 3 | input_qa | enhancement keeps original; UI compare | **Partial (P3)**: enhancement not implemented and reported as `not_available` in API and UI (D-40); originals always preserved byte for byte (tested). |
 | POL-03 | 4, 5, 6 | engine_registry, routing, W-inf | router never routes multi-view to single-view adapter; adapter rejects | **Partial (P1)**: contract forces single-view adapters to `max_views=1`; mock rejects >1 view (tested). Router check in Phase 4. |
 | POL-04 | 1, 4B | W-inf, engine_registry | prod config rejects `is_mock` adapters | **Partial (P1)**: mock id/flag rules in AdapterMetadata; worker refuses mocks in production (unit + smoke tested). Control-plane registry check in Phase 4. |
 | POL-05 | 4B, 10 | jobs, web | progress derived from stages only | Planned |
@@ -20,11 +20,11 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | ID | Phase(s) | Module(s) | Planned tests | Status |
 |---|---|---|---|---|
 | FR-001 | 2 | identity | auth unit and integration; session revocation | **Done (P2)**: register, verify, login/logout, reset, change password, session list/revoke (16 integration tests). Social login is out of scope. |
-| FR-002 | 2 (retest 3, 4B, 11) | all repositories | tenant isolation suite (read/update/delete/infer) | **Done for Phase 2 resources (P2)**: tenant isolation suite (read/update/delete/infer) with route coverage. Re-run in 3, 4B, 11 as resources are added. |
-| FR-003 | 2 | projects | CRUD, archive, delete scheduling | **Done (P2)**: create, list (paginated), read, rename, archive/restore, delete (soft + audited). Artifact purge in Phase 3 (D-31). |
-| FR-004 | 3 | assets, input_qa | upload security fixtures | Planned |
-| FR-005 | 3, 6 | input_qa | role uniqueness, max 4, consistency checks | Planned |
-| FR-006 | 3 | input_qa | QA fixtures: low-res, blur, dark, rotated, duplicate | Planned |
+| FR-002 | 2 (retest 3, 4B, 11) | all repositories | tenant isolation suite (read/update/delete/infer) | **Done for Phase 2–3 resources (P3)**: tenant suite extended to uploads, inputs and signed routes (22 request types × 3 project states, mixed-id cases, uniform signed-URL refusal). Re-run in 4B, 11. |
+| FR-003 | 2 | projects | CRUD, archive, delete scheduling | **Done (P3)**: create, list, read, rename, archive/restore, delete (soft + audited); stored files purged after delete (tested, D-41). |
+| FR-004 | 3 | assets, input_qa | upload security fixtures | **Done (P3)**: JPEG/PNG/WebP, size/pixel/frame limits, magic bytes, sandboxed decode (`packages/imaging/tests`, `test_inputs_integration.py`). |
+| FR-005 | 3, 6 | input_qa | role uniqueness, max 4, consistency checks | **Done (P3)**: explicit unique roles (DB index), max 4, single/multi modes, cross-view advisories (tested). Engine-specific view support in Phase 4/6. |
+| FR-006 | 3 | input_qa | QA fixtures: low-res, blur, dark, rotated, duplicate | **Done (P3)**: low-res, blur, dark, rotated, crop, small subject, busy background, blank, duplicate fixtures (tested). Thresholds to recalibrate on BEN-01 (D-38). |
 | FR-007 | 4, 7 | routing, jobs | settings validation | Planned |
 | FR-008 | 4B | jobs | state machine, idempotency, cancel, retry | Planned |
 | FR-009 | 5, 6 | W-inf, engine_registry | adapter contract, metadata capture | Planned |
@@ -46,7 +46,7 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | NFR-03 | 1, 4B, 12 | api, workers | stateless API; queue scaling test | **Partial (P1)**: API is stateless; workers are separate processes. Queue scaling later. |
 | NFR-04 | 2, 4B, 11 | db, storage | backup/restore test | Planned |
 | NFR-05 | 2, 3, 11, 12 | all | security tests | **Partial (P2)**: argon2id, hashed tokens, CSRF guard, enumeration resistance, security tests. Upload hardening in 3. |
-| NFR-06 | 3, 11 | assets | deletion workflow | Planned |
+| NFR-06 | 3, 11 | assets | deletion workflow | **Partial (P3)**: image removal and project deletion purge stored files (tested), retried by `maintenance cleanup`. Retention periods open (D-19). |
 | NFR-07 | 1, 11 | all | log schema test; metrics present | **Partial (P1)**: JSON logs with request ids in all services (tested). Metrics and traces in Phase 11. |
 | NFR-08 | 1+ | all | CI lint, types, contract diff | **Partial (P1–P2)**: typed contracts with drift checks, strict mypy/tsc, CI, regression script. Alembic migrations with round-trip and drift tests (P2). |
 | NFR-09 | 1, 5 | workers | same container contract local/remote | Planned: app container images not built yet (Phase 1 runs services natively; compose covers DB/Redis only). |
@@ -56,14 +56,14 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 ## Input, engines, purposes, assembly
 | ID | Phase(s) | Module(s) | Planned tests | Status |
 |---|---|---|---|---|
-| IN-01 | 3 | assets, input_qa | magic bytes, bomb, EXIF | Planned |
-| IN-02 | 3 | input_qa | QA fixtures | Planned |
-| IN-03 | 3 | input_qa | explicit roles required | Planned |
-| IN-04 | 3, 6 | input_qa | mirrored/mixed fixtures | Planned |
-| IN-05 | 3, 4 | input_qa, routing | input-class routing table | Planned |
-| IN-06 | 3 | input_qa | UNKNOWN when no classifier | Planned |
-| IN-07 | 3, 4 | input_qa, routing | NEED_MORE_INPUT path | Planned |
-| IN-08 | 3 | input_qa | blocking errors cannot be overridden | Planned |
+| IN-01 | 3 | assets, input_qa | magic bytes, bomb, EXIF | **Done (P3)**: magic bytes, decoded dimensions, size and bomb limits, metadata stripped from derived copies, EXIF orientation normalized, original kept (tested). |
+| IN-02 | 3 | input_qa | QA fixtures | **Done (P3)**: resolution, blur, exposure, occupancy/crop, transparency, background complexity, duplicates (tested). Heuristic, not ML (D-38). |
+| IN-03 | 3 | input_qa | explicit roles required | **Done (P3)**: roles required in multi-view mode, never inferred from order, unique per project (tested). |
+| IN-04 | 3, 6 | input_qa | mirrored/mixed fixtures | **Partial (P3)**: advisory mirrored-copy and different-object checks (tested on fixtures, low confidence). Geometry-level consistency in Phase 6. |
+| IN-05 | 3, 4 | input_qa, routing | input-class routing table | **Partial (P3)**: input mode (single/multi) recorded with confirmation; routing table in Phase 4. |
+| IN-06 | 3 | input_qa | UNKNOWN when no classifier | **Done (P3)**: `SubjectAnalyzer` interface; no classifier installed → `UNKNOWN` with no confidence (tested). |
+| IN-07 | 3, 4 | input_qa, routing | NEED_MORE_INPUT path | **Partial (P3)**: blocking findings and confirmation state exist before any job; Phase 4 must refuse jobs on unconfirmed inputs. |
+| IN-08 | 3 | input_qa | blocking errors cannot be overridden | **Done (P3)**: only advisory findings can be acknowledged; blocking ones are refused (tested, plus a mutation check). |
 | ENG-01 | 1 (interface), 5 | W-inf | contract tests | **Partial (P1)**: adapter Protocol + mock implementation tested. First real adapter in Phase 5. |
 | ENG-02 | 4 | engine_registry | schema tests | Documented |
 | ENG-03 | 4 | routing | table-driven router tests | Documented |
@@ -125,14 +125,14 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 ## Security, UX, ops, benchmark, docs
 | ID | Phase(s) | Module(s) | Planned tests | Status |
 |---|---|---|---|---|
-| SEC-01 | 2 | all | tenant suite | **Done for Phase 2 resources (P2)**: 404 indistinguishable from missing, proven by the tenant suite plus 2 mutation checks. |
-| SEC-02 | 3 | input_qa, workers | upload fixtures | Planned |
-| SEC-03 | 3 | assets | signed URL expiry | Planned |
+| SEC-01 | 2 | all | tenant suite | **Done for Phase 2–3 resources (P3)**: 404 indistinguishable from missing for projects, inputs and uploads; mutation checks in P2 and P3. |
+| SEC-02 | 3 | input_qa, workers | upload fixtures | **Done (P3)**: isolated subprocess, empty env, rlimits, timeout, concurrency cap (D-36). Container sandbox in Phase 11. |
+| SEC-03 | 3 | assets | signed URL expiry | **Done (P3)**: server-generated keys, HMAC signed URLs with expiry, single-use uploads, uniform refusal (tested). |
 | SEC-04 | 4B, 5 | workers | worker has no DB creds | Planned |
 | SEC-05 | 2, 11 | api | rate limits | **Partial (P2)**: auth rate limits (fail closed), session revocation. Generation quotas in 4B/11. |
 | SEC-06 | 3, 11 | web, legal | rights confirmation required | Planned |
 | SEC-07 | 11 | policy | — | Planned |
-| SEC-08 | 3, 11 | assets | deletion workflow | Open (D-19) |
+| SEC-08 | 3, 11 | assets | deletion workflow | **Partial (P3)**: purge on delete implemented (D-41); retention policy **Open** (D-19). |
 | SEC-09 | 4, 5, 6 | engine_registry | licence gate | Documented (D-17) |
 | SEC-10 | 1+ | api | error format test | **Done for current endpoints (P1)**: error envelope, no stack traces, safe request ids (tested). Applies to every new endpoint. |
 | UX-01 | 2–10 | web | E2E per screen | Planned |

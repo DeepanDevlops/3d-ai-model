@@ -1,8 +1,9 @@
 # Image2Mesh AI — Engineering Rules for Claude Code
 
 ## Current state
-- **Phase 2 (identity, workspaces, projects, tenant isolation) is implemented. See `docs/phase-reports/PHASE_2_REPORT.md`.** Do not start Phase 3 until the user explicitly approves it.
-- The API has auth, workspaces, roles, invitations, projects and audit. No uploads, jobs or AI yet. No web UI for accounts yet (D-34).
+- **Phase 3 (secure upload and input intelligence) is implemented. See `docs/phase-reports/PHASE_3_REPORT.md`.** Do not start Phase 4 until the user explicitly approves it.
+- The API has auth, workspaces, projects, audit, signed uploads, sandboxed image preflight, view roles and input confirmation. Minimal web UI (D-42). No jobs or AI yet.
+- Untrusted images are decoded only in the `image2mesh_imaging.sandbox` subprocess (D-36); never decode them in the API process. Storage keys are server-generated only (D-35).
 - The sources of truth are `Image2Mesh_AI_PRD_Architecture_v1.docx` (PRD), `Image2Mesh_AI_Phased_Implementation_Playbook_v1_1.docx` (Playbook) and `master_prompt.txt`. Where they conflict, follow the resolutions in `docs/DECISIONS.md`.
 
 ## Product goal

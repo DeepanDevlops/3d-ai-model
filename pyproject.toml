@@ -31,6 +31,7 @@ plugins = ["pydantic.mypy"]
 mypy_path = [
   "packages/contracts/src",
   "packages/common/src",
+  "packages/imaging/src",
   "apps/api/src",
   "workers/inference/src",
   "workers/geometry/src",
@@ -55,6 +56,7 @@ markers = [
 testpaths = [
   "packages/contracts/tests",
   "packages/common/tests",
+  "packages/imaging/tests",
   "apps/api/tests",
   "workers/inference/tests",
   "workers/geometry/tests",

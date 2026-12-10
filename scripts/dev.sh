@@ -3,6 +3,7 @@
 #
 #   bash scripts/dev.sh deps        # start PostgreSQL + Redis (Docker), wait until healthy
 #   bash scripts/dev.sh migrate     # apply database migrations (alembic upgrade head)
+#   bash scripts/dev.sh cleanup     # expire stale uploads, delete files marked for purging
 #   bash scripts/dev.sh api         # FastAPI on http://127.0.0.1:8000 (auto-reload)
 #   bash scripts/dev.sh inference   # inference worker (mock adapters only)
 #   bash scripts/dev.sh geometry    # geometry worker
@@ -19,11 +20,12 @@ set +a
 case "${1:-}" in
   deps)      exec docker compose -f infra/docker/compose.yaml up -d --wait ;;
   migrate)   exec .venv/bin/alembic -c apps/api/alembic.ini upgrade head ;;
+  cleanup)   exec .venv/bin/python -m image2mesh_api.maintenance cleanup ;;
   api)       exec .venv/bin/uvicorn image2mesh_api.main:create_app --factory \
                --host 127.0.0.1 --port 8000 --reload \
                --reload-dir apps/api/src --reload-dir packages/contracts/src --reload-dir packages/common/src ;;
   inference) exec .venv/bin/image2mesh-inference ;;
   geometry)  exec .venv/bin/image2mesh-geometry ;;
   web)       cd apps/web && exec npm run dev ;;
-  *) echo "usage: $0 deps|migrate|api|inference|geometry|web" >&2; exit 2 ;;
+  *) echo "usage: $0 deps|migrate|cleanup|api|inference|geometry|web" >&2; exit 2 ;;
 esac

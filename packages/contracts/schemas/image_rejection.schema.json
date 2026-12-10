@@ -1,0 +1,34 @@
+{
+  "additionalProperties": false,
+  "description": "Sandbox result for a file that is not a usable image. Nothing derived is kept.",
+  "properties": {
+    "action": {
+      "minLength": 1,
+      "title": "Action",
+      "type": "string"
+    },
+    "code": {
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "title": "Code",
+      "type": "string"
+    },
+    "message": {
+      "minLength": 1,
+      "title": "Message",
+      "type": "string"
+    },
+    "status": {
+      "const": "rejected",
+      "default": "rejected",
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "code",
+    "message",
+    "action"
+  ],
+  "title": "ImageRejection",
+  "type": "object"
+}

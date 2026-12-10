@@ -1,7 +1,8 @@
 """End-to-end smoke of the documented developer path against a running API.
 
 register -> read the verification link from the development mail sink -> verify -> sign in
--> create a project in the personal workspace -> read it back -> cross-site write refused.
+-> create a project in the personal workspace -> read it back -> cross-site write refused
+-> signed image upload -> sandboxed preflight -> signed download of the original -> confirm.
 
 Standard library only. Usage: python scripts/smoke_auth.py <api_base_url> <mail_dir>
 """
@@ -87,9 +88,39 @@ def main(base: str, mail_dir: Path) -> int:
     )
     check(status == 403 and body["error"]["code"] == "CSRF_ORIGIN_REJECTED", (status, body))
 
+    # Phase 3: signed upload -> sandboxed preflight -> signed download -> confirm.
+    image = (
+        Path(__file__).resolve().parent.parent / "tests/fixtures/images/good_front.jpg"
+    ).read_bytes()
+    pid = project["id"]
+    status, ticket = call(
+        "POST",
+        f"/api/v1/projects/{pid}/uploads",
+        {"content_type": "image/jpeg", "size_bytes": len(image)},
+    )
+    check(status == 201 and ticket["upload_url"].startswith(base), (status, ticket))
+    put = Request(  # noqa: S310 - signed URL issued by the local smoke API
+        ticket["upload_url"], data=image, method="PUT", headers=ticket["headers"]
+    )
+    with build_opener().open(put, timeout=10) as resp:  # no cookies: the signature is enough
+        check(resp.status == 204, resp.status)
+    status, added = call(
+        "POST",
+        f"/api/v1/projects/{pid}/uploads/{ticket['upload_id']}/complete",
+        {"view_role": "front"},
+    )
+    check(status == 201 and added["width"] == 1024, (status, added))
+    with build_opener().open(added["links"]["original"], timeout=10) as resp:
+        check(resp.read() == image, "original not preserved byte for byte")
+    status, _ = call("POST", f"/api/v1/projects/{pid}/inputs/confirm", {"mode": "single"})
+    check(status == 204, status)
+
     check(call("POST", "/api/v1/auth/logout")[0] == 204, "logout")
     check(call("GET", "/api/v1/auth/me")[0] == 401, "session still valid after logout")
-    print("auth smoke ok: register, email link, login, project create/read, CSRF refusal, logout")
+    print(
+        "auth smoke ok: register, email link, login, project create/read, CSRF refusal,"
+        " signed upload + preflight + download + confirm, logout"
+    )
     return 0
 
 

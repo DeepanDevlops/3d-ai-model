@@ -21,6 +21,16 @@ Untrusted images (parser exploits, decompression bombs), untrusted model output 
 ## Agent rules
 Claude Code must not change model licences, security boundaries or retention policy without explicit user review (PRD §15.1).
 
+## Phase 3 state
+- **Untrusted image decoding is isolated (IN-01, SEC-02):** a separate `python -I` process with an empty environment (no secrets or DB URL), CPU and file-size rlimits (address-space limit on Linux only), 30 s timeout and 2 concurrent slots (D-36). Order of checks: size → magic bytes → header pixel count (decompression bomb, tested with a 400 MP PNG) → frame count → decode. Pillow's own bomb guard is set to the same limit and its warning is treated as an error.
+- **Metadata:** originals are kept byte for byte (download only as attachment); normalized copies and thumbnails carry no EXIF/GPS/XMP/ICC (tested).
+- **Storage (SEC-03):** server-generated keys only, validated by pattern and confined under `STORAGE_DIR` (path traversal tested); files 0600, directories 0700. Signed URLs are HMAC capabilities bound to purpose + resource + expiry; tampered, cross-resource, cross-purpose and expired links are refused (tested). The signature is checked **before** any database lookup, so an invalid link for a real resource and for a made-up one answer identically (tested). A session never substitutes for a signature. Production refuses the development signing key.
+- **Download hardening:** `X-Content-Type-Options: nosniff`, `Content-Security-Policy: default-src 'none'; sandbox`, private caching; content type comes from the server, never the client.
+- **Upload abuse:** per-user rate limits on upload start and completion (120/h), 8 open uploads and 4 images per project, streamed size cap (body cut off at the limit), single-use upload links.
+- **Tenant isolation:** the suite now covers 22 request types × 3 project states (66 cases), plus own-project + foreign-image/upload mixes. Mutation checks: dropping the authorization gate on `GET /inputs` was caught (3 failures); allowing blocking findings to be acknowledged was caught.
+- **Deletion:** removed images and deleted projects have their files purged after commit, with an audited event and a retrying maintenance command (D-41). Retention periods remain open (D-19).
+- **Known limits:** no container/seccomp sandbox yet (Phase 11); RLIMIT_AS is not enforced on macOS; the PUT endpoint is not rate-limited per IP (single-use links limit it); signed links are bearer capabilities: anyone holding a valid link can use it until it expires (5–10 min).
+
 ## Phase 2 state
 - **Tenant isolation (SEC-01, FR-002): PASS.** `apps/api/tests/test_tenant_isolation_integration.py` sends 16 cross-tenant request types × 3 project states (active, archived, deleted). Every one returns 404, identical (body and header names) to the response for random ids. The victim's data and audit log are unchanged afterwards. A route-coverage test fails if a new id-bearing route is not added to the suite, and every non-public route must return 401 anonymously. Two deliberate code mutations (dropping the membership check, and answering 403 for foreign workspaces) were each caught by the suite (10 and 42 failures).
 - Authorization is one server-side gate, `workspaces.service.require()`, driven by the permission table in `modules/workspaces/roles.py`.

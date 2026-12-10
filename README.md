@@ -2,7 +2,7 @@
 
 A multi-engine image-to-3D SaaS platform. It takes one to four labelled reference images and produces validated 3D assets, starting with printable binary STL.
 
-> **Status: Phase 2 — identity, workspaces, projects.** The API has accounts, sessions, workspaces with owner/admin/member roles, invitations, projects and an audit log, with tested tenant isolation. There is no web UI for these yet. **Nothing in this repository generates 3D models yet.** The only inference adapter is `mock-cube`, a development-only stand-in that always returns a unit cube and is refused in production.
+> **Status: Phase 3 — secure image upload and input checks.** You can register, sign in, create projects, upload 1–4 labelled reference photos and see quality findings for them (heuristic checks, not guarantees), through the API or a minimal web UI. **Nothing in this repository generates 3D models yet.** The only inference adapter is `mock-cube`, a development-only stand-in that always returns a unit cube and is refused in production.
 
 ## Quick start (macOS Apple Silicon or any CPU-only machine, no GPU)
 Needs Python 3.10+, Node 22.12+, and Docker Desktop running.

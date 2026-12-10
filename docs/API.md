@@ -35,10 +35,14 @@ Status: Phase 2 implements authentication, workspaces, membership, invitations a
 | POST | /api/v1/projects | Create a project in a workspace you belong to (**implemented**) | 2 |
 | GET | /api/v1/projects?workspace_id= | List, paginated; `include_archived=true` adds archived projects (**implemented**) | 2 |
 | GET / PATCH | /api/v1/projects/{id} | Read; rename and/or archive/restore (`status`) (**implemented**) | 2 |
-| DELETE | /api/v1/projects/{id} | 202 `deletion_scheduled` (owner/admin). Hidden immediately and audited; artifact purge in Phase 3 (D-31) (**implemented**) | 2 (artifact part 3) |
-| POST | /api/v1/projects/{id}/uploads | Request upload authorization | 3 |
-| POST | /api/v1/projects/{id}/views | Register view and role | 3 |
-| POST | /api/v1/projects/{id}/preflight | Input QA | 3 |
+| DELETE | /api/v1/projects/{id} | 202 `deletion_scheduled` (owner/admin). Hidden immediately and audited; stored files purged right after (D-31, D-41) (**implemented**) | 2, 3 |
+| POST | /api/v1/projects/{id}/uploads | `{content_type, size_bytes, filename?}` → signed single-use PUT URL (10 min), `upload_id`, `max_bytes`. Edit permission; project must be active (**implemented**) | 3 |
+| PUT | /api/v1/uploads/{upload_id}?expires=&signature= | Raw file bytes. **The signature is the credential** (no cookie). Size must equal the declared size; second use is 409 (**implemented**) | 3 |
+| POST | /api/v1/projects/{id}/uploads/{upload_id}/complete | `{view_role?, filename?}` → runs sandboxed preflight; 201 with the image, or 422 with a rejection code (**implemented**) | 3 |
+| GET | /api/v1/projects/{id}/inputs | Images (signed 5-min links to thumbnail/normalized/original), metrics, findings with keys, mode, status, `can_confirm` (**implemented**) | 3 |
+| PATCH / DELETE | /api/v1/projects/{id}/inputs/{image_id} | Set/clear `view_role`; remove (files purged after commit) (**implemented**) | 3 |
+| POST | /api/v1/projects/{id}/inputs/confirm | `{mode: single|multi, acknowledged_warnings: [keys]}` → 204, or 409/422 (**implemented**) | 3 |
+| GET | /api/v1/assets/{asset_id}/content?expires=&signature= | Signed download of a stored file; `nosniff`, `CSP: sandbox`, originals as attachment (**implemented**) | 3 |
 | POST | /api/v1/projects/{id}/route-preview | Router explanation without starting a job | 4 |
 | POST | /api/v1/projects/{id}/jobs | Create job (idempotent) | 4B |
 | GET | /api/v1/jobs/{id} | Status, stage history, warnings | 4B |
@@ -46,14 +50,14 @@ Status: Phase 2 implements authentication, workspaces, membership, invitations a
 | POST | /api/v1/jobs/{id}/retry | Retry eligible failed job | 4B |
 | GET | /api/v1/jobs/{id}/result | Result metadata and quality report | 4B |
 | GET/PATCH | /api/v1/scenes/{id} | Assembly read/revise | 8 |
-| POST | /api/v1/assets/{id}/download-url | Short-lived signed URL | 4B |
+| POST | /api/v1/assets/{id}/download-url | Short-lived signed URL for generated assets (input images already get signed links in `GET /inputs`) | 4B |
 | GET/PATCH | /api/v1/admin/models… | Registry admin (audited) | 4 |
 | GET/POST | /api/v1/admin/jobs… | Inspect, retry, dead-letter | 4B/11 |
 
 ## Internal worker API
 Workers report through `/internal/v1/jobs/{id}/…` (heartbeat, stage-start, stage-result, fail). These endpoints are authenticated with a per-worker service credential and are not exposed publicly. The exact auth scheme is an ADR in Phase 4B.
 
-## Error codes (Phase 2)
+## Error codes (Phases 2–3)
 | Code | HTTP | Meaning |
 |---|---|---|
 | UNAUTHENTICATED | 401 | No valid session |
@@ -69,3 +73,14 @@ Workers report through `/internal/v1/jobs/{id}/…` (heartbeat, stage-start, sta
 | RATE_LIMITED | 429 | Too many attempts; see `Retry-After` |
 | INVALID_CURSOR | 422 | Pagination cursor could not be decoded |
 | VALIDATION_ERROR | 422 | Body or query failed validation (names the fields) |
+| SIGNED_URL_INVALID / SIGNED_URL_EXPIRED | 403 | Signed link tampered with, for another resource/purpose, or expired. Checked before any lookup, so it says nothing about whether the resource exists |
+| FILE_TOO_LARGE | 413 | Declared or streamed size over `UPLOAD_MAX_BYTES` |
+| UPLOAD_SIZE_MISMATCH / EMPTY_UPLOAD | 400 | Bytes received differ from the declared size / no bytes |
+| UPLOAD_ALREADY_RECEIVED / UPLOAD_NOT_RECEIVED / UPLOAD_ALREADY_PROCESSED | 409 | Single-use upload link already used / complete before PUT / complete twice or after expiry |
+| TOO_MANY_PENDING_UPLOADS / INPUT_LIMIT_REACHED | 409 | More than 8 open uploads / more than 4 images |
+| DUPLICATE_IMAGE / VIEW_ROLE_TAKEN | 409 | Same file already in the project / label already used |
+| PROJECT_ARCHIVED | 409 | Inputs of an archived project cannot change |
+| UNSUPPORTED_FORMAT, CORRUPT_IMAGE, IMAGE_TOO_MANY_PIXELS, IMAGE_TOO_SMALL, ANIMATED_IMAGE_UNSUPPORTED, IMAGE_PROCESSING_FAILED | 422 | File rejected by preflight (see `INPUT_GUIDE.md`) |
+| IMAGING_BUSY | 503 | All sandbox slots busy for longer than the timeout |
+| INPUTS_BLOCKED / WARNINGS_NOT_ACKNOWLEDGED | 409 | Confirmation refused: blocking findings remain / advisory findings not acknowledged |
+| BLOCKING_ISSUE_NOT_OVERRIDABLE / UNKNOWN_ACKNOWLEDGEMENT | 422 | Tried to acknowledge a blocking finding / a key that no longer applies |

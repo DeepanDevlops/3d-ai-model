@@ -1,5 +1,21 @@
 # Changelog
 
+## [Phase 3] — 2026-12-10
+### Added
+- Secure image upload: signed single-use PUT URLs, quarantine, size checks; local `ObjectStore` with server-generated keys (D-35).
+- `packages/imaging` (Pillow 12.3, numpy 2.2): magic-byte sniffing, decompression-bomb guard, EXIF orientation, metadata stripping, normalized PNG and WebP thumbnail, heuristic QA (resolution, blur, exposure, subject occupancy/crop, transparency, background complexity) and fingerprints. Runs in an isolated subprocess with resource limits (D-36).
+- `SubjectAnalyzer` interface returning `UNKNOWN` when no classifier is installed.
+- Input API: uploads, complete, inputs summary with keyed findings, view roles, remove, confirm (advisory overrides only); cross-view checks (near-identical, mirrored, different object); signed downloads.
+- Migration `0002`: `uploads`, `assets`, `input_images`, `input_sets`.
+- File purge on image removal and project deletion; `python -m image2mesh_api.maintenance cleanup` (`bash scripts/dev.sh cleanup`).
+- Minimal web UI: sign in/register, verify email, projects, input review (D-42).
+- Synthetic image fixtures with generator; contract schemas `image_analysis`, `image_rejection` (contracts 0.2.0).
+- Tests: preflight fixtures, inputs integration, extended tenant suite with signed-route checks, storage and cross-view units, web logic tests. Smoke now uploads, downloads and confirms. Decisions D-35 to D-42. `docs/INPUT_GUIDE.md`.
+### Changed
+- Project deletion now purges stored files (D-31 → D-41).
+- CORS allows PUT; `.env.example` allows `http://127.0.0.1:3000` as an origin and adds storage settings.
+- The API refuses to start in production with the development signing key.
+
 ## [Phase 2] — 2026-12-10
 ### Added
 - Database layer (SQLAlchemy 2.0.59, Alembic 1.20.1) and migration `0001`: users, sessions, email tokens, workspaces, members, invitations, projects, append-only audit events.

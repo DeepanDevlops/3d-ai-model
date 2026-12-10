@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
+from pydantic import SecretStr
 
 from image2mesh_api import pagination, tokens
 from image2mesh_api.csrf import origin_allowed
@@ -208,3 +209,12 @@ def test_dev_mail_sink_keeps_links_intact(tmp_path: Path) -> None:
     files = list(tmp_path.glob("verify_email-*.eml"))
     assert len(files) == 1
     assert link in files[0].read_text()
+
+
+def test_dev_signing_key_refused_in_production() -> None:
+    from image2mesh_api.config import DEV_STORAGE_SIGNING_KEY  # noqa: PLC0415
+
+    with pytest.raises(ValueError, match="STORAGE_SIGNING_KEY"):
+        make_settings(app_env="production", storage_signing_key=SecretStr(DEV_STORAGE_SIGNING_KEY))
+    with pytest.raises(ValueError, match="at least 32"):
+        make_settings(storage_signing_key=SecretStr("short"))
