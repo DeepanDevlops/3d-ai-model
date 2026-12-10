@@ -1,0 +1,36 @@
+# Implementation Plan
+
+Phase order follows the Playbook (D-01), with one proposed insertion, Phase 4B (D-07). A phase starts only after the previous one has a PASS report and the user has approved it.
+
+| Phase | Name | Scope summary | Exit gate (abridged) | PRD phase equivalent |
+|---|---|---|---|---|
+| 0 | Architecture lock | Docs, ADRs, traceability, verification script | Docs consistent; PASS report; **user approval** | 0 (minus GPU run, D-02) |
+| 1 | Monorepo skeleton | apps/web, apps/api, workers/inference, workers/geometry, packages/contracts, infra/docker, CI, health endpoints, structured logging, mock adapters (dev-only) | Clean-checkout start; lint, types and tests green; no secrets tracked | part of 1 |
+| 2 | Identity, workspaces, projects | Auth, roles, projects, audit, migrations | Tenant isolation proven, including the existence-inference check | 1 |
+| 3 | Upload and input intelligence | Upload auth, validation, QA, view labels, review UI | All bad-input fixtures handled; signed URL expiry tested | 1 |
+| 4 | Purpose profiles and engine registry | Profiles, structures, registry, router, admin registry with audit | Table-driven routing tests; never routes disabled/unapproved | — |
+| **4B** | **Job orchestration and mock vertical slice** (proposed) | State machine, leases, retries, DLQ, idempotency, mock adapter, sample-mesh geometry, basic print checks, preview, STL download | PRD §17.1 acceptance test passes without a GPU | 2 |
+| 5 | First real single-view adapter | One licensed model (TripoSR is the leading candidate), separate env, metadata capture | Repeatability, failure modes, MODEL_EVALUATION report. **Entry: approved free-GPU spike (D-02).** | 3 |
+| 6 | True multi-view | Genuine multi-view adapter (Hunyuan3D-2mv is the candidate, pending D-17) | Multi-view behaviour demonstrated vs single-view baseline | 3 |
+| 7 | Geometry conditioning | Versioned stages, presets, tolerances | Fixture and benchmark geometry tests | 4 |
+| 8 | Semantic parts and assembly editor | Scene revisions, part tree, structures | Hierarchy persistence and edit tests | — |
+| 9 | Purpose validation and export | Per-profile validators, multi-part STL plus manifest, GLB | Independent parser reopen; slicer check | 4 |
+| 10 | Result studio and E2E | Complete UI journey, responsive, accessible | Full E2E (mock and real) | 2/5 |
+| 11 | SaaS readiness | Quotas, ledger, rate limits, monitoring, backup/restore, legal checklist | Beta readiness report | 5 |
+| 12 | AWS scale-out | Only after beta metrics; **paid, needs approval** | Cloud benchmark parity, cost controls | 7 |
+| — | Billing | Not in PB. Separate approved phase after provider validation (D-11). | — | 6 |
+
+## Phase 1 proposed file layout
+```
+apps/web/            Next.js + TS (admin as route, D-12)
+apps/api/            FastAPI modular monolith (src/image2mesh_api/modules/<module>/)
+workers/inference/   adapters/mock_*, adapter contract, worker loop
+workers/geometry/    trimesh pipeline skeleton
+packages/contracts/  JSON Schemas + generated OpenAPI + generated TS/Py types
+infra/docker/        compose.yaml (postgres, redis), Dockerfiles
+infra/aws/           README only
+tests/fixtures/ tests/benchmark/ tests/e2e/
+scripts/verify.sh
+.github/workflows/ci.yml
+.env.example  CHANGELOG.md
+```

@@ -1,0 +1,52 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Model weights and large generated artifacts (never commit)
+*.ckpt
+*.safetensors
+*.pt
+*.pth
+*.bin
+*.onnx
+/storage/
+/data/
+/outputs/
+*.stl
+*.glb
+*.gltf
+*.obj
+*.ply
+*.3mf
+!tests/fixtures/**/*.stl
+!tests/fixtures/**/*.glb
+!tests/fixtures/**/*.obj
+
+# Customer / benchmark images live outside git unless rights are recorded
+/benchmark-data/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Node
+node_modules/
+.next/
+dist/
+build/
+*.tsbuildinfo
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/
+~$*.docx
