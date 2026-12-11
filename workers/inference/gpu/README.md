@@ -17,6 +17,8 @@ This folder is for a **manually started** run on a Linux NVIDIA GPU with at leas
 3. Run the cells in order. They set up TRELLIS (geometry only), ask you to upload one photo, run it through the model and our print checks, and show an interactive 3D preview: the raw model output next to the print-ready mesh.
 4. The last cell downloads a zip with `raw.obj`, `print.stl` (only if the print checks passed), `report.json` and `viewer.html`. Open `viewer.html` in any browser to see the preview again.
 
+Cell 4 has two settings: `QUALITY` (`standard` = model default, `high` = 25 sampling steps, `max` = 50) and `SEEDS` (one attempt per seed; the preview shows them side by side so you can pick the best). Both only make runs take longer; they cannot add detail the model cannot represent. The app itself always uses the model default.
+
 `preview.py` does the same on any machine; with `--adapter mock-cube` it runs without a GPU.
 
 ## Steps (any Linux GPU shell)

@@ -28,6 +28,7 @@ from image2mesh_inference.adapters.base import (
 
 MAX_VERTICES = 5_000_000
 MAX_FACES = 10_000_000
+MAX_STEPS = 100
 
 
 @dataclass(frozen=True)
@@ -55,7 +56,7 @@ class TrellisRuntime(Protocol):
     checkpoint_revision: str
     checkpoint_sha256: str | None
 
-    def run(self, image_path: str, seed: int) -> RuntimeResult: ...
+    def run(self, image_path: str, seed: int, steps: int | None = None) -> RuntimeResult: ...
 
 
 def _check(mesh: RuntimeMesh) -> None:
@@ -89,8 +90,14 @@ def _check(mesh: RuntimeMesh) -> None:
 class TrellisImageAdapter:
     MODEL_ID = TRELLIS_IMAGE_LARGE.model_id
 
-    def __init__(self, runtime: TrellisRuntime) -> None:
+    def __init__(self, runtime: TrellisRuntime, *, steps: int | None = None) -> None:
+        """``steps``: sampling steps for both TRELLIS stages; None keeps the checkpoint's
+        default (what the app uses). More steps cost time and often give cleaner shapes."""
+        if steps is not None and not 1 <= steps <= MAX_STEPS:
+            msg = f"steps must be between 1 and {MAX_STEPS}"
+            raise ValueError(msg)
         self._runtime = runtime
+        self._steps = steps
         self._last: RunInfo | None = None
 
     def metadata(self) -> AdapterMetadata:
@@ -116,7 +123,7 @@ class TrellisImageAdapter:
         if rejection is not None:
             raise AdapterFailure("ADAPTER_REJECTED", rejection.message, retryable=False)
         try:
-            result = self._runtime.run(request.images[0].local_path, request.seed)
+            result = self._runtime.run(request.images[0].local_path, request.seed, self._steps)
         except GpuOutOfMemory:
             raise AdapterFailure(
                 "GPU_OUT_OF_MEMORY",
@@ -129,6 +136,7 @@ class TrellisImageAdapter:
             ) from None
         self._last = RunInfo(
             seed=request.seed,
+            sampler_steps=self._steps,
             vram_peak_gb=result.vram_peak_gb,
             code_revision=self._runtime.code_revision,
             checkpoint_revision=self._runtime.checkpoint_revision,

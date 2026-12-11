@@ -44,9 +44,11 @@ class FakeRuntime:
     def __init__(self, result: RuntimeResult | Exception) -> None:
         self.result = result
         self.calls: list[tuple[str, int]] = []
+        self.steps: list[int | None] = []
 
-    def run(self, image_path: str, seed: int) -> RuntimeResult:
+    def run(self, image_path: str, seed: int, steps: int | None = None) -> RuntimeResult:
         self.calls.append((image_path, seed))
+        self.steps.append(steps)
         if isinstance(self.result, Exception):
             raise self.result
         return self.result
@@ -225,3 +227,19 @@ def test_benchmark_runs_repeatably_on_the_mock(tmp_path: Path) -> None:
     report = json.loads(out.read_text())
     assert report["is_mock"] is True and len(report["runs"]) == 2
     assert report["summary"]["a.png"]["identical_output"] is True
+
+
+def test_steps_reach_the_runtime_and_are_recorded() -> None:
+    runtime = FakeRuntime(RuntimeResult(TETRA, 1.0))
+    TrellisImageAdapter(runtime).generate(_req())
+    adapter = TrellisImageAdapter(runtime, steps=50)
+    adapter.generate(_req())
+    assert runtime.steps == [None, 50]  # None = checkpoint default, what the app uses
+    info = adapter.last_run_info()
+    assert info is not None and info.sampler_steps == 50
+
+
+@pytest.mark.parametrize("steps", [0, 101])
+def test_steps_out_of_range_are_refused(steps: int) -> None:
+    with pytest.raises(ValueError, match="steps"):
+        TrellisImageAdapter(FakeRuntime(RuntimeResult(TETRA, 1.0)), steps=steps)

@@ -90,6 +90,7 @@ class RunInfo:
     code_revision: str | None = None
     checkpoint_revision: str | None = None
     checkpoint_sha256: str | None = None
+    sampler_steps: int | None = None  # None: the model's own default
 
 
 @runtime_checkable

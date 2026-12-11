@@ -15,21 +15,22 @@ class AdapterSetupError(RuntimeError):
     pass
 
 
-def _trellis() -> ReconstructionAdapter:
+def trellis_adapter(steps: int | None = None) -> TrellisImageAdapter:
     """GPU environment only. The runtime module is imported here, never at worker import, so
-    developer machines and CI never need torch or the TRELLIS checkout."""
+    developer machines and CI never need torch or the TRELLIS checkout. ``steps`` is for
+    manual previews; the worker always uses the checkpoint default."""
     repo, weights = os.environ.get("TRELLIS_REPO_DIR"), os.environ.get("TRELLIS_WEIGHTS_DIR")
     if not repo or not weights:
         msg = "trellis-image-large needs TRELLIS_REPO_DIR and TRELLIS_WEIGHTS_DIR (GPU host only)"
         raise AdapterSetupError(msg)
     from image2mesh_inference.adapters.trellis_runtime import load_runtime  # noqa: PLC0415 - GPU-only import, see docstring
 
-    return TrellisImageAdapter(load_runtime(Path(repo), Path(weights)))
+    return TrellisImageAdapter(load_runtime(Path(repo), Path(weights)), steps=steps)
 
 
 _FACTORIES: dict[str, Callable[[], ReconstructionAdapter]] = {
     MockCubeAdapter.MODEL_ID: MockCubeAdapter,
-    TrellisImageAdapter.MODEL_ID: _trellis,
+    TrellisImageAdapter.MODEL_ID: trellis_adapter,
 }
 
 

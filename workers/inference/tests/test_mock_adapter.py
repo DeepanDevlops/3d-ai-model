@@ -20,7 +20,7 @@ class _NoRuntime:
     code_revision = checkpoint_revision = "none"
     checkpoint_sha256: str | None = None
 
-    def run(self, image_path: str, seed: int) -> RuntimeResult:
+    def run(self, image_path: str, seed: int, steps: int | None = None) -> RuntimeResult:
         raise AssertionError("not called")
 
 

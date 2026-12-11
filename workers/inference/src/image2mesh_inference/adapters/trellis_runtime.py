@@ -84,16 +84,22 @@ class TrellisGpuRuntime:
         self._pipeline = pipeline
         self.checkpoint_sha256: str | None = checkpoint_sha256
 
-    def run(self, image_path: str, seed: int) -> RuntimeResult:
+    def run(self, image_path: str, seed: int, steps: int | None = None) -> RuntimeResult:
         torch = self._torch
         image_module = importlib.import_module("PIL.Image")
         if not torch.cuda.is_available():
             raise GpuUnavailable
         torch.cuda.reset_peak_memory_stats()
+        # Only the step count is changed; guidance strength stays at the checkpoint default.
+        params: dict[str, int] = {"steps": steps} if steps is not None else {}
         try:
             with image_module.open(image_path) as image:
                 outputs = self._pipeline.run(  # type: ignore[attr-defined] # TRELLIS pipeline, untyped third-party object
-                    image.convert("RGBA"), seed=seed, formats=["mesh"]
+                    image.convert("RGBA"),
+                    seed=seed,
+                    formats=["mesh"],
+                    sparse_structure_sampler_params=params,
+                    slat_sampler_params=params,
                 )
         except torch.cuda.OutOfMemoryError:
             torch.cuda.empty_cache()
