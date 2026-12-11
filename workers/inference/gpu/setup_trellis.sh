@@ -25,35 +25,38 @@ git -C "$WORK/TRELLIS" checkout --quiet "$REV"
 # FlexiCubes is a submodule (pinned by the TRELLIS commit); cube2mesh imports it.
 git -C "$WORK/TRELLIS" submodule update --init --recursive
 
-# Colab's Python often lacks ensurepip, so a plain venv fails there. Fall back to a venv
-# without pip plus pip's official bootstrap script.
-if [ ! -x "$WORK/venv/bin/python" ]; then
-  if ! python3 -m venv "$WORK/venv" 2>/dev/null; then
+# Colab's Python often lacks ensurepip, so a plain venv fails there and can leave a
+# half-made folder behind. Reuse a venv only if its pip works; otherwise rebuild it, falling
+# back to a venv without pip plus pip's official bootstrap script.
+PY="$WORK/venv/bin/python"
+if ! "$PY" -m pip --version >/dev/null 2>&1; then
+  rm -rf "$WORK/venv"
+  if ! python3 -m venv "$WORK/venv" >/dev/null 2>&1 || ! "$PY" -m pip --version >/dev/null 2>&1; then
     echo "venv without ensurepip: bootstrapping pip with get-pip.py"
     rm -rf "$WORK/venv"
     python3 -m venv --without-pip "$WORK/venv"
     curl -fsSL https://bootstrap.pypa.io/get-pip.py -o "$WORK/get-pip.py"
-    "$WORK/venv/bin/python" "$WORK/get-pip.py"
+    "$PY" "$WORK/get-pip.py"
   fi
 fi
-# shellcheck disable=SC1091
-. "$WORK/venv/bin/activate"
-python -m pip install --upgrade pip
+"$PY" -m pip --version
+PIP=("$PY" -m pip install)
+"${PIP[@]}" --upgrade pip
 # Versions from TRELLIS setup.sh for its default env (torch 2.4.0 / CUDA 11.8).
-pip install torch==2.4.0 torchvision==0.19.0 --index-url https://download.pytorch.org/whl/cu118
-pip install xformers==0.0.27.post2 --index-url https://download.pytorch.org/whl/cu118
-pip install spconv-cu118
+"${PIP[@]}" torch==2.4.0 torchvision==0.19.0 --index-url https://download.pytorch.org/whl/cu118
+"${PIP[@]}" xformers==0.0.27.post2 --index-url https://download.pytorch.org/whl/cu118
+"${PIP[@]}" spconv-cu118
 # The subset of TRELLIS "--basic" that the image pipeline imports. Unpinned upstream: the
 # resolved versions are recorded by `pip freeze` below and pinned after the spike.
-pip install pillow tqdm easydict scipy ninja rembg onnxruntime trimesh open3d transformers \
+"${PIP[@]}" pillow tqdm easydict scipy ninja rembg onnxruntime trimesh open3d transformers \
   plyfile huggingface_hub safetensors \
   "git+https://github.com/EasternJournalist/utils3d.git@9a4eb15e4021b67b12c460c7057d642626897ec8"
 # Image2Mesh packages (contracts, common, inference worker).
-pip install -e "$APP_ROOT/packages/contracts" -e "$APP_ROOT/packages/common" \
+"${PIP[@]}" -e "$APP_ROOT/packages/contracts" -e "$APP_ROOT/packages/common" \
   -e "$APP_ROOT/workers/inference" -e "$APP_ROOT/workers/geometry"
 
-pip freeze > "$WORK/pip-freeze.txt"
-python - <<'PY'
+"$PY" -m pip freeze > "$WORK/pip-freeze.txt"
+"$PY" - <<'PY'
 from image2mesh_inference.adapters.trellis_runtime import installed_forbidden
 bad = installed_forbidden()
 print("non-commercial packages installed:", bad or "none")
