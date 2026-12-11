@@ -25,10 +25,20 @@ git -C "$WORK/TRELLIS" checkout --quiet "$REV"
 # FlexiCubes is a submodule (pinned by the TRELLIS commit); cube2mesh imports it.
 git -C "$WORK/TRELLIS" submodule update --init --recursive
 
-python -m venv "$WORK/venv"
+# Colab's Python often lacks ensurepip, so a plain venv fails there. Fall back to a venv
+# without pip plus pip's official bootstrap script.
+if [ ! -x "$WORK/venv/bin/python" ]; then
+  if ! python3 -m venv "$WORK/venv" 2>/dev/null; then
+    echo "venv without ensurepip: bootstrapping pip with get-pip.py"
+    rm -rf "$WORK/venv"
+    python3 -m venv --without-pip "$WORK/venv"
+    curl -fsSL https://bootstrap.pypa.io/get-pip.py -o "$WORK/get-pip.py"
+    "$WORK/venv/bin/python" "$WORK/get-pip.py"
+  fi
+fi
 # shellcheck disable=SC1091
 . "$WORK/venv/bin/activate"
-pip install --upgrade pip
+python -m pip install --upgrade pip
 # Versions from TRELLIS setup.sh for its default env (torch 2.4.0 / CUDA 11.8).
 pip install torch==2.4.0 torchvision==0.19.0 --index-url https://download.pytorch.org/whl/cu118
 pip install xformers==0.0.27.post2 --index-url https://download.pytorch.org/whl/cu118
@@ -49,4 +59,5 @@ bad = installed_forbidden()
 print("non-commercial packages installed:", bad or "none")
 raise SystemExit(1 if bad else 0)
 PY
+echo "SETUP OK"
 echo "export TRELLIS_REPO_DIR=$WORK/TRELLIS TRELLIS_WEIGHTS_DIR=$WORK/weights ATTN_BACKEND=xformers SPARSE_ATTN_BACKEND=xformers SPARSE_BACKEND=spconv"

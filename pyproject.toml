@@ -17,7 +17,7 @@ ignore = [
 # The preview page template is HTML/JS inside a Python string; wrapping it would hurt more.
 "workers/inference/gpu/preview.py" = ["E501"]
 # Colab notebook cells are shell-heavy and read top to bottom by a person.
-"workers/inference/gpu/*.ipynb" = ["E501", "E402", "I001"]
+"workers/inference/gpu/*.ipynb" = ["E501", "E402", "I001", "S101"]
 
 [tool.ruff.lint.pylint]
 # FastAPI handlers and keyword-only service calls carry several injected parameters.
