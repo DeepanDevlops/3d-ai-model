@@ -19,6 +19,7 @@ from image2mesh_api.modules.routing.policy import (
     Capacity,
     Decision,
     InputFacts,
+    Outcome,
     RouteRequest,
     WorkerSlot,
     route,
@@ -31,6 +32,8 @@ from image2mesh_contracts import (
     SubjectCategory,
     WorkerHeartbeat,
 )
+
+__all__ = ["Decision", "Outcome"]  # re-exported for the jobs module
 
 
 def candidates(db: Session) -> list[Candidate]:
@@ -111,3 +114,14 @@ def preview(
     facts = input_facts(db, auth, project_id)  # authorizes (404 for foreign projects)
     request = RouteRequest(purpose, structure, facts, production, preferred_model_id)
     return route(request, candidates(db), capacity_from(heartbeats))
+
+
+def decision_json(d: Decision) -> dict[str, object]:
+    """The decision as stored on a job: everything except engine-by-engine exclusions."""
+    return {
+        "outcome": d.outcome.value,
+        "primary": d.primary,
+        "fallback": d.fallback,
+        "reasons": [{"code": r.code, "message": r.message} for r in d.reasons],
+        "warnings": [{"code": r.code, "message": r.message} for r in d.warnings],
+    }

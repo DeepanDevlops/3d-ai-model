@@ -31,3 +31,13 @@ Binary STL in millimetres. Every STL is reopened by an independent parser before
 **Finding (trimesh 5.2.4):** `Trimesh.split()` builds sub-meshes with repair enabled, which runs `fill_holes`. Calling it would silently modify geometry. Inspection counts components from face adjacency instead (`trimesh.graph.connected_components`, scipy engine) and never repairs. Any later use of `split()` must pass explicit no-repair options or be avoided.
 
 Dependencies: trimesh 5.2.4, numpy 2.2.6 and scipy 1.15.3. trimesh needs a graph backend for connectivity, and scipy is the one chosen.
+
+## Implemented in Phase 4B (basic print path, D-52)
+`workers/geometry/src/image2mesh_geometry/`:
+1. `objfile.py` reads the raw mesh (OBJ `v`/`f` only, polygon fan, bounded counts, every index checked).
+2. `pipeline.prepare` copies it and makes only these repairs, each listed in `QualityReport.repairs`: merge duplicate vertices, drop zero-area and duplicate triangles, drop unused vertices, re-orient normals when winding is inconsistent or inward, scale so the longest side equals the requested millimetres, centre on X/Y and place on Z = 0. Holes are **not** filled; an open mesh fails.
+3. `pipeline.gate_checks`, gate `print-strict-1`: fail-level `HAS_TRIANGLES`, `FINITE_COORDINATES`, `NONZERO_SIZE`, `DIMENSIONS` (±0.5 %), `NO_DEGENERATE_FACES`, `WATERTIGHT`, `CONSISTENT_WINDING`, `TRIANGLE_LIMIT` (2 M); warn-level `SINGLE_SHELL`.
+4. Export binary STL with trimesh, then `stl_check.read_binary_stl` (pure `struct`, shares no code with the writer) reopens it: `STL_SIZE_LIMIT` (200 MB) and `STL_REOPEN` (same triangle count, all finite, no zero-area triangles, bounds within 0.001 mm).
+5. Only after every fail-level check passes: write the GLB preview, upload both, report. Otherwise nothing is uploaded and the job fails with `PRINT_GATE_FAILED`.
+
+Not yet: wall thickness, overhangs, printer bed limits (D-20), hole filling, decimation, the derived-version chain beyond raw → print (Phase 7).

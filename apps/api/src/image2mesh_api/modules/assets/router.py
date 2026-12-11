@@ -103,13 +103,16 @@ def get_asset_content(
 ) -> StreamingResponse:
     _check(signer, "download", asset_id, expires, signature)
     asset = service.get_stored(uow.db, asset_id)
-    disposition = "attachment" if asset.kind == "original" else "inline"
+    disposition = "attachment" if asset.kind in ("original", "print_stl", "raw_mesh") else "inline"
+    filename = f"{asset.kind}-{asset.id}"
+    if asset.kind == "print_stl":
+        filename = f"image2mesh-{asset.job_id}.stl"
     return StreamingResponse(
         _iter_file(store.open(asset.storage_key)),
         media_type=asset.content_type,
         headers={
             "Content-Length": str(asset.size_bytes),
-            "Content-Disposition": f'{disposition}; filename="{asset.kind}-{asset.id}"',
+            "Content-Disposition": f'{disposition}; filename="{filename}"',
             "Cache-Control": "private, max-age=300",
             "X-Content-Type-Options": "nosniff",
             "Content-Security-Policy": "default-src 'none'; sandbox",

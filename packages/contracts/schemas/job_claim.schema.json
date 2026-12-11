@@ -1,0 +1,125 @@
+{
+  "$defs": {
+    "InputRef": {
+      "additionalProperties": false,
+      "properties": {
+        "sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        },
+        "url": {
+          "description": "Short-lived signed download URL",
+          "title": "Url",
+          "type": "string"
+        },
+        "view_role": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "View Role"
+        }
+      },
+      "required": [
+        "view_role",
+        "sha256",
+        "url"
+      ],
+      "title": "InputRef",
+      "type": "object"
+    },
+    "PrintSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "longest_dimension_mm": {
+          "maximum": 1000,
+          "minimum": 1,
+          "title": "Longest Dimension Mm",
+          "type": "number"
+        }
+      },
+      "required": [
+        "longest_dimension_mm"
+      ],
+      "title": "PrintSettings",
+      "type": "object"
+    },
+    "WorkStage": {
+      "description": "The unit a worker claims. Geometry covers GEOMETRY_PROCESSING, QUALITY_CHECK, EXPORTING.",
+      "enum": [
+        "inference",
+        "geometry"
+      ],
+      "title": "WorkStage",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "attempt": {
+      "minimum": 1,
+      "title": "Attempt",
+      "type": "integer"
+    },
+    "inputs": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/InputRef"
+      },
+      "title": "Inputs",
+      "type": "array"
+    },
+    "job_id": {
+      "title": "Job Id",
+      "type": "string"
+    },
+    "lease_seconds": {
+      "exclusiveMinimum": 0,
+      "title": "Lease Seconds",
+      "type": "integer"
+    },
+    "lease_token": {
+      "minLength": 32,
+      "title": "Lease Token",
+      "type": "string"
+    },
+    "model_id": {
+      "title": "Model Id",
+      "type": "string"
+    },
+    "raw_mesh_url": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Raw Mesh Url"
+    },
+    "settings": {
+      "$ref": "#/$defs/PrintSettings"
+    },
+    "stage": {
+      "$ref": "#/$defs/WorkStage"
+    }
+  },
+  "required": [
+    "job_id",
+    "stage",
+    "attempt",
+    "lease_token",
+    "lease_seconds",
+    "model_id",
+    "settings"
+  ],
+  "title": "Claim",
+  "type": "object"
+}

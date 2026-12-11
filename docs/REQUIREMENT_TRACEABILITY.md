@@ -11,7 +11,7 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | POL-02 | 3 | input_qa | enhancement keeps original; UI compare | **Partial (P3)**: enhancement not implemented and reported as `not_available` in API and UI (D-40); originals always preserved byte for byte (tested). |
 | POL-03 | 4, 5, 6 | engine_registry, routing, W-inf | router never routes multi-view to single-view adapter; adapter rejects | **Done for routing (P4)**: router never sends a multi-view request to a single-view engine and never downgrades it (`SINGLE_VIEW_ONLY`, `MULTI_VIEW_NOT_AVAILABLE`; table tests + 3,000-state invariant sweep + integration). Input modes are code-owned and not editable by admins (D-45). Adapter-side rejection since P1. |
 | POL-04 | 1, 4B | W-inf, engine_registry | prod config rejects `is_mock` adapters | **Done (P4)**: worker refuses mocks in production (P1); registry sync retires mocks in production, enabling a mock in production is refused, router excludes mocks in production, DB forbids mocks claiming approval (all tested). |
-| POL-05 | 4B, 10 | jobs, web | progress derived from stages only | Planned |
+| POL-05 | 4B, 10 | jobs, web | progress derived from stages only | **Done (P4B)**: the UI shows the persisted status and event history only; no percentages (`jobs.ts`, `JobPanel`). |
 | POL-06 | 4, 10 | engine_registry, web | capability_status rendered; unsupported hidden or labelled | **Partial (P4)**: profiles report `experimental`/`planned` availability in API and web selector; engines carry `capability_status` and unverified engines are never routed. Result-studio rendering in Phase 10. |
 | POL-07 | 8 | scenes | label_source persisted and shown | Planned |
 | POL-08 | 9 | exports, web | export dialog copy; manifest present | Planned |
@@ -20,21 +20,21 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | ID | Phase(s) | Module(s) | Planned tests | Status |
 |---|---|---|---|---|
 | FR-001 | 2 | identity | auth unit and integration; session revocation | **Done (P2)**: register, verify, login/logout, reset, change password, session list/revoke (16 integration tests). Social login is out of scope. |
-| FR-002 | 2 (retest 3, 4B, 11) | all repositories | tenant isolation suite (read/update/delete/infer) | **Done for Phase 2–4 resources (P4)**: tenant suite now 23 request types × 3 project states (routing preview added) plus admin-route classification. Re-run in 4B, 11. |
+| FR-002 | 2 (retest 3, 4B, 11) | all repositories | tenant isolation suite (read/update/delete/infer) | **Done for Phase 2–4B resources (P4B)**: tenant suite now 29 request types × 3 project states (6 job routes added), victim job unchanged after attacks, worker routes refuse sessions. Re-run in 11. |
 | FR-003 | 2 | projects | CRUD, archive, delete scheduling | **Done (P3)**: create, list, read, rename, archive/restore, delete (soft + audited); stored files purged after delete (tested, D-41). |
 | FR-004 | 3 | assets, input_qa | upload security fixtures | **Done (P3)**: JPEG/PNG/WebP, size/pixel/frame limits, magic bytes, sandboxed decode (`packages/imaging/tests`, `test_inputs_integration.py`). |
 | FR-005 | 3, 6 | input_qa | role uniqueness, max 4, consistency checks | **Done (P3)**: explicit unique roles (DB index), max 4, single/multi modes, cross-view advisories (tested). Engine-specific view support in Phase 4/6. |
 | FR-006 | 3 | input_qa | QA fixtures: low-res, blur, dark, rotated, duplicate | **Done (P3)**: low-res, blur, dark, rotated, crop, small subject, busy background, blank, duplicate fixtures (tested). Thresholds to recalibrate on BEN-01 (D-38). |
-| FR-007 | 4, 7 | routing, jobs | settings validation | **Partial (P4)**: purpose and structure selection validated server-side (enums, compatibility, availability) in the route preview. Job settings in 4B/7. |
-| FR-008 | 4B | jobs | state machine, idempotency, cancel, retry | Planned |
+| FR-007 | 4, 7 | routing, jobs | settings validation | **Partial (P4B)**: purpose/structure validated (P4); job settings (`longest_dimension_mm` 1–1000) validated by the contract. More settings in 7. |
+| FR-008 | 4B | jobs | state machine, idempotency, cancel, retry | **Done (P4B)**: state machine as data with every pair tested (`test_job_state.py`); idempotent create (same key → same job, different body → 409); cancel; retry from the failed stage (test_jobs_integration.py). |
 | FR-009 | 5, 6 | W-inf, engine_registry | adapter contract, metadata capture | Planned |
-| FR-010 | 4B (basic), 7 | W-geo | geometry fixtures | Planned |
-| FR-011 | 4B, 10 | W-geo, web | preview GLB loads in viewer | Planned |
-| FR-012 | 4B, 7, 9 | W-geo, exports | quality report schema and values | Planned |
-| FR-013 | 4B, 9 | exports | STL reopen validation, mm scale | Planned |
+| FR-010 | 4B (basic), 7 | W-geo | geometry fixtures | **Done, basic (P4B)**: mock raw mesh → recorded repairs → scaled print mesh (`pipeline.py`, `test_pipeline.py`, test_jobs_integration.py). Fuller processing in 7. |
+| FR-011 | 4B, 10 | W-geo, web | preview GLB loads in viewer | **Done, basic (P4B)**: GLB preview exported by geometry, served by signed link, shown with three.js (`MeshViewer`). Viewer polish in 10. |
+| FR-012 | 4B, 7, 9 | W-geo, exports | quality report schema and values | **Done, basic (P4B)**: `QualityReport` contract (checks with pass/warn/fail, measurements, repairs, checksum), stored per job, shown in the UI. No overall score. Extended in 7/9. |
+| FR-013 | 4B, 9 | exports | STL reopen validation, mm scale | **Done (P4B)**: binary STL in mm, reopened by an independent `struct` reader in the worker, and again in the acceptance test and the smoke run (test_jobs_integration.py, `test_pipeline.py`). |
 | FR-014 | 10 | projects, jobs | history listing | Planned |
 | FR-015 | 4B (basic), 11 | usage | ledger idempotency | Planned |
-| FR-016 | 4, 4B, 11 | admin | admin authz and audit | **Partial (P4)**: platform-admin flag (CLI-only grant, D-43), admin engine registry API with 401/403 tests and audit. Job admin in 4B/11. |
+| FR-016 | 4, 4B, 11 | admin | admin authz and audit | **Partial (P4B)**: engine admin (P4); dead-letter list and admin retry with audit (P4B). Fuller admin in 11. |
 | FR-017 | 10 | web | in-app status | Planned |
 | FR-018 | 2, 4, 11 | audit | audit events emitted | **Partial (P4)**: append-only audit for auth, membership, invitation, project, input and now engine registry (`engine.*`) and platform-admin (`platform_admin.*`) actions with old/new values. Ops actions in 11. |
 
@@ -43,7 +43,7 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 |---|---|---|---|---|
 | NFR-01 | 11 | ops | uptime monitoring | Planned |
 | NFR-02 | 5, 11 | jobs, W-inf | benchmark timings recorded | Planned |
-| NFR-03 | 1, 4B, 12 | api, workers | stateless API; queue scaling test | **Partial (P1)**: API is stateless; workers are separate processes. Queue scaling later. |
+| NFR-03 | 1, 4B, 12 | api, workers | stateless API; queue scaling test | **Partial (P4B)**: stateless API; workers scale by running more processes on the same Redis lists; claims are serialised by row locks. Load test in 12. |
 | NFR-04 | 2, 4B, 11 | db, storage | backup/restore test | Planned |
 | NFR-05 | 2, 3, 11, 12 | all | security tests | **Partial (P2)**: argon2id, hashed tokens, CSRF guard, enumeration resistance, security tests. Upload hardening in 3. |
 | NFR-06 | 3, 11 | assets | deletion workflow | **Partial (P3)**: image removal and project deletion purge stored files (tested), retried by `maintenance cleanup`. Retention periods open (D-19). |
@@ -90,37 +90,37 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 ## Geometry, export, quality
 | ID | Phase(s) | Module(s) | Planned tests | Status |
 |---|---|---|---|---|
-| GEO-01 | 4B, 7 | W-geo, assets | raw immutability | Planned |
+| GEO-01 | 4B, 7 | W-geo, assets | raw immutability | **Done (P4B)**: raw OBJ stored unchanged as `raw_mesh`; repairs run on a copy and are listed; the pipeline test checks the input arrays are untouched (test_jobs_integration.py). |
 | GEO-02 | 7 | W-geo | per-stage fixtures | Planned |
 | GEO-03 | 7 | W-geo | preset tests | Planned |
 | GEO-04 | 7 | W-geo | tolerance failure test | Planned |
 | GEO-05 | 7, 10 | W-geo, web | scaling accuracy | Planned |
-| STL-01 | 4B | exports | parse check | Planned |
-| STL-02 | 4B | exports | bounds vs requested mm | Planned |
-| STL-03 | 4B, 7 | W-geo | normals/degenerate fixtures | Planned |
-| STL-04 | 4B, 7 | W-geo | open/non-manifold fixtures | Planned |
-| STL-05 | 4B, 9 | exports | strict gate blocks or warns | Planned |
-| STL-06 | 4B | exports | limit tests | Planned |
-| STL-07 | 4B | exports, assets | metadata stored | Planned |
+| STL-01 | 4B | exports | parse check | **Done (P4B)**: independent reader refuses empty, truncated or mis-sized files; gate needs ≥ 1 triangle. |
+| STL-02 | 4B | exports | bounds vs requested mm | **Done (P4B)**: longest side within 0.5 % of the request; bounds finite and non-zero; reopen bounds within 0.001 mm. |
+| STL-03 | 4B, 7 | W-geo | normals/degenerate fixtures | **Done (P4B)**: zero-area and duplicate triangles removed and counted; winding fixed and recorded; fixtures in `test_pipeline.py`. |
+| STL-04 | 4B, 7 | W-geo | open/non-manifold fixtures | **Done (P4B)**: watertight and consistent winding are fail-level; extra shells are a warning; open-mesh fixture fails the gate. |
+| STL-05 | 4B, 9 | exports | strict gate blocks or warns | **Done (P4B)**: a failed gate writes no STL, the job fails with `PRINT_GATE_FAILED`, no download is offered, retry refused (test_jobs_integration.py). |
+| STL-06 | 4B | exports | limit tests | **Done (P4B)**: ≤ 2 M triangles and STL ≤ 200 MB in the gate; artifact uploads capped at `JOB_ARTIFACT_MAX_BYTES`. |
+| STL-07 | 4B | exports, assets | metadata stored | **Done (P4B)**: SHA-256, size, units, gate id, geometry/trimesh version and job id stored with the report and asset. |
 | EXP-01 | 4B, 9 | exports | — | Planned |
 | EXP-02 | 9 | exports | per-part plus manifest | Planned |
-| EXP-03 | 4B, 9 | exports | independent reopen | Planned |
+| EXP-03 | 4B, 9 | exports | independent reopen | **Done (P4B)**: see FR-013. |
 | EXP-04 | 9+ | exports | GLB in viewer | Planned |
-| QR-01 | 4B, 7, 9 | W-geo | report schema | Planned |
+| QR-01 | 4B, 7, 9 | W-geo | report schema | **Done, basic (P4B)**: see FR-012. |
 
 ## Jobs
 | ID | Phase(s) | Module(s) | Planned tests | Status |
 |---|---|---|---|---|
-| JOB-01 | 4B | jobs | every transition, illegal transitions rejected | Documented |
-| JOB-02 | 4B | jobs, workers | duplicate delivery | Planned |
-| JOB-03 | 4B | jobs | lease expiry reclaim (worker crash sim) | Planned |
-| JOB-04 | 4B | jobs | backoff, no retry on deterministic | Planned |
-| JOB-05 | 4B | jobs, admin | DLQ | Planned |
-| JOB-06 | 4B | jobs | safe message vs diagnostics | Planned |
-| JOB-07 | 4B | jobs, workers | cancel at checkpoint | Planned |
-| JOB-08 | 4B, 5 | jobs | geometry retry reuses raw | Planned |
+| JOB-01 | 4B | jobs | every transition, illegal transitions rejected | **Done (P4B)**: `test_job_state.py` checks every (from, to) pair; the API refuses illegal steps. |
+| JOB-02 | 4B | jobs, workers | duplicate delivery | **Done (P4B)**: duplicate dispatch is refused at claim; lost dispatch re-sent by the sweeper (test_jobs_integration.py). |
+| JOB-03 | 4B | jobs | lease expiry reclaim (worker crash sim) | **Done (P4B)**: crashed worker simulated (claim, no heartbeat, lease runs out) → sweeper requeues → stale worker gets `LEASE_LOST` → job succeeds (test_jobs_integration.py). |
+| JOB-04 | 4B | jobs | backoff, no retry on deterministic | **Done (P4B)**: exponential backoff with jitter; non-retryable failures go straight to FAILED; user retry refused when it cannot change the result. |
+| JOB-05 | 4B | jobs, admin | DLQ | **Done (P4B)**: attempts exhausted → FAILED + dead-lettered; admin list and retry (audited) (test_jobs_integration.py). |
+| JOB-06 | 4B | jobs | safe message vs diagnostics | **Done (P4B)**: workers send a stable code and a user-safe message; crashes are reported as `WORKER_ERROR` without internals (`test_job_client.py`). |
+| JOB-07 | 4B | jobs, workers | cancel at checkpoint | **Done (P4B)**: cancel releases the lease; the worker's next heartbeat or result gets `JOB_NOT_ACTIVE` and it drops the work (test_jobs_integration.py). |
+| JOB-08 | 4B, 5 | jobs | geometry retry reuses raw | **Done (P4B)**: a geometry retry reads the stored raw mesh; inference is not repeated. |
 | JOB-09 | 4B, 11 | jobs, usage | no double charge | Planned |
-| JOB-10 | 4B, 11 | jobs | caps and stale cleanup | Planned |
+| JOB-10 | 4B, 11 | jobs | caps and stale cleanup | **Partial (P4B)**: 3 active jobs per workspace, 2 h per stage, 24 h queue expiry, sweeper (test_jobs_integration.py). Usage caps in 11. |
 
 ## Security, UX, ops, benchmark, docs
 | ID | Phase(s) | Module(s) | Planned tests | Status |
@@ -128,7 +128,7 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | SEC-01 | 2 | all | tenant suite | **Done for Phase 2–3 resources (P3)**: 404 indistinguishable from missing for projects, inputs and uploads; mutation checks in P2 and P3. |
 | SEC-02 | 3 | input_qa, workers | upload fixtures | **Done (P3)**: isolated subprocess, empty env, rlimits, timeout, concurrency cap (D-36). Container sandbox in Phase 11. |
 | SEC-03 | 3 | assets | signed URL expiry | **Done (P3)**: server-generated keys, HMAC signed URLs with expiry, single-use uploads, uniform refusal (tested). |
-| SEC-04 | 4B, 5 | workers | worker has no DB creds | Planned |
+| SEC-04 | 4B, 5 | workers | worker has no DB creds | **Done (P4B)**: workers use only Redis and the internal API with a per-kind token (D-49); architecture test forbids DB imports. |
 | SEC-05 | 2, 11 | api | rate limits | **Partial (P2)**: auth rate limits (fail closed), session revocation. Generation quotas in 4B/11. |
 | SEC-06 | 3, 11 | web, legal | rights confirmation required | Planned |
 | SEC-07 | 11 | policy | — | Planned |

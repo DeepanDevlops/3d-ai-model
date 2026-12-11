@@ -1,8 +1,9 @@
 # Image2Mesh AI — Engineering Rules for Claude Code
 
 ## Current state
-- **Phase 4 (purpose profiles, engine registry and router) is implemented. See `docs/phase-reports/PHASE_4_REPORT.md`.** Do not start the next phase (4B, pending D-07) until the user explicitly approves it.
-- The API has auth, workspaces, projects, audit, signed uploads, sandboxed image preflight, view roles, input confirmation, an engine registry with audited platform-admin edits, and a route preview. Minimal web UI (D-42). No jobs or AI yet.
+- **Phase 4B (job orchestration and mock vertical slice) is implemented. See `docs/phase-reports/PHASE_4B_REPORT.md`.** Do not start the next phase (5, the real TRELLIS adapter) until the user explicitly approves it.
+- The API has auth, workspaces, projects, audit, signed uploads, sandboxed image preflight, view roles, input confirmation, an engine registry with audited platform-admin edits, a route preview, and jobs: state machine, leases, retries, DLQ, sweeper, mock inference, print gate, STL + GLB preview (D-49..D-53). Minimal web UI (D-42) with a three.js viewer. No real AI model yet.
+- Job status changes only through `jobs/state.py` + `service._move` (event row in the same transaction). Workers talk to `/internal/v1/jobs/...` with a worker token and a lease token; never give them DB access.
 - Engine facts that come from adapter code live in `packages/contracts` `ENGINE_CATALOG` (one source for worker and API). `bash scripts/dev.sh migrate` syncs it; engines start disabled. Platform admins are granted only by `python -m image2mesh_api.admin_cli` (D-43).
 - Untrusted images are decoded only in the `image2mesh_imaging.sandbox` subprocess (D-36); never decode them in the API process. Storage keys are server-generated only (D-35).
 - The sources of truth are `Image2Mesh_AI_PRD_Architecture_v1.docx` (PRD), `Image2Mesh_AI_Phased_Implementation_Playbook_v1_1.docx` (Playbook) and `master_prompt.txt`. Where they conflict, follow the resolutions in `docs/DECISIONS.md`.

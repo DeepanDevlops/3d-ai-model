@@ -1,0 +1,35 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "code": {
+      "maxLength": 64,
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "title": "Code",
+      "type": "string"
+    },
+    "lease_token": {
+      "minLength": 32,
+      "title": "Lease Token",
+      "type": "string"
+    },
+    "message": {
+      "description": "User-safe",
+      "maxLength": 500,
+      "minLength": 1,
+      "title": "Message",
+      "type": "string"
+    },
+    "retryable": {
+      "title": "Retryable",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "lease_token",
+    "code",
+    "message",
+    "retryable"
+  ],
+  "title": "FailBody",
+  "type": "object"
+}

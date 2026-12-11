@@ -1,0 +1,39 @@
+{
+  "$defs": {
+    "WorkStage": {
+      "description": "The unit a worker claims. Geometry covers GEOMETRY_PROCESSING, QUALITY_CHECK, EXPORTING.",
+      "enum": [
+        "inference",
+        "geometry"
+      ],
+      "title": "WorkStage",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "adapters": {
+      "default": [],
+      "items": {
+        "type": "string"
+      },
+      "title": "Adapters",
+      "type": "array"
+    },
+    "stage": {
+      "$ref": "#/$defs/WorkStage"
+    },
+    "worker_id": {
+      "maxLength": 100,
+      "minLength": 1,
+      "title": "Worker Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "stage",
+    "worker_id"
+  ],
+  "title": "ClaimRequest",
+  "type": "object"
+}

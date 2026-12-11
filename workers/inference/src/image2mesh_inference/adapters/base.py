@@ -17,12 +17,12 @@ VIEW_ROLES = frozenset({"front", "back", "left", "right", "top", "bottom"})
 
 @dataclass(frozen=True)
 class InputImage:
-    view_role: str
+    view_role: str | None  # None for a single unlabelled image
     sha256: str  # content hash of the canonical image, recorded for provenance (ENG-07)
     local_path: str
 
     def __post_init__(self) -> None:
-        if self.view_role not in VIEW_ROLES:
+        if self.view_role is not None and self.view_role not in VIEW_ROLES:
             msg = f"unknown view role: {self.view_role!r}"
             raise ValueError(msg)
 

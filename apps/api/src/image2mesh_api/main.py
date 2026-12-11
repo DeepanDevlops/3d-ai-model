@@ -26,6 +26,10 @@ from image2mesh_api.modules.engine_registry.router import router as admin_engine
 from image2mesh_api.modules.identity.router import router as auth_router
 from image2mesh_api.modules.input_qa.preflight import Preflight, SandboxConfig
 from image2mesh_api.modules.input_qa.router import router as inputs_router
+from image2mesh_api.modules.jobs.dispatch import Dispatcher, RedisDispatcher
+from image2mesh_api.modules.jobs.router import admin_router as jobs_admin_router
+from image2mesh_api.modules.jobs.router import internal_router as jobs_internal_router
+from image2mesh_api.modules.jobs.router import router as jobs_router
 from image2mesh_api.modules.projects.router import router as projects_router
 from image2mesh_api.modules.routing.router import router as routing_router
 from image2mesh_api.modules.workspaces.router import invitations_router
@@ -41,6 +45,7 @@ def create_app(
     *,
     mailer: Mailer | None = None,
     rate_limiter: RateLimiter | None = None,
+    dispatcher: Dispatcher | None = None,
 ) -> FastAPI:
     settings = settings or get_settings()
     configure_logging("api", settings.log_level)
@@ -50,13 +55,16 @@ def create_app(
         connect_timeout=max(1, int(settings.dependency_timeout_seconds)),
     )
     redis_client: Redis | None = None
-    if rate_limiter is None:
+    if rate_limiter is None or dispatcher is None:
         redis_client = Redis.from_url(
             settings.redis_url.get_secret_value(),
             socket_timeout=settings.dependency_timeout_seconds,
             socket_connect_timeout=settings.dependency_timeout_seconds,
         )
-        rate_limiter = RedisRateLimiter(redis_client)
+        if rate_limiter is None:
+            rate_limiter = RedisRateLimiter(redis_client)
+        if dispatcher is None:
+            dispatcher = RedisDispatcher(redis_client)
 
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
@@ -78,6 +86,7 @@ def create_app(
     app.state.probes = probes or LiveProbes(settings)
     app.state.mailer = mailer
     app.state.rate_limiter = rate_limiter
+    app.state.dispatcher = dispatcher
     app.state.session_factory = sessionmaker(bind=engine, expire_on_commit=False)
     app.state.object_store = LocalObjectStore(settings.storage_dir)
     app.state.signer = Signer(settings.storage_signing_key.get_secret_value().encode())
@@ -114,4 +123,7 @@ def create_app(
     app.include_router(storage_router)
     app.include_router(routing_router)
     app.include_router(admin_engines_router)
+    app.include_router(jobs_router)
+    app.include_router(jobs_internal_router)
+    app.include_router(jobs_admin_router)
     return app

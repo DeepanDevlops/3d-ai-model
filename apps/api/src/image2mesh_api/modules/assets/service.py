@@ -302,3 +302,58 @@ def signed_upload_url(
         f"?expires={expires}&signature={signature}"
     )
     return url, expires
+
+
+# --------------------------------------------------------------------------- job outputs
+
+JOB_ARTIFACT_FILES = {
+    "raw_mesh": ("raw.obj", "model/obj"),
+    "print_stl": ("print.stl", "model/stl"),
+    "preview_glb": ("preview.glb", "model/gltf-binary"),
+}
+
+
+def store_job_artifact(
+    db: Session,
+    store: ObjectStore,
+    *,
+    workspace_id: uuid.UUID,
+    project_id: uuid.UUID,
+    job_id: uuid.UUID,
+    kind: str,
+    source: Path,
+) -> Asset:
+    """Store one job output under a server-generated key. Re-uploading the same kind (a
+    retried attempt) marks the previous object for purging rather than overwriting it."""
+    filename, content_type = JOB_ARTIFACT_FILES[kind]
+    previous = job_artifact(db, job_id, kind)
+    if previous is not None:
+        previous.status = "purge_pending"
+        db.flush()
+    key = f"{project_prefix(workspace_id, project_id)}/jobs/{job_id}/{uuid.uuid4()}/{filename}"
+    size = store.put_file(key, source)
+    asset = Asset(
+        workspace_id=workspace_id,
+        project_id=project_id,
+        job_id=job_id,
+        kind=kind,
+        storage_key=key,
+        content_type=content_type,
+        size_bytes=size,
+        sha256=sha256_file(source),
+    )
+    db.add(asset)
+    db.flush()
+    return asset
+
+
+def job_artifact(db: Session, job_id: uuid.UUID, kind: str) -> Asset | None:
+    return db.execute(
+        select(Asset).where(Asset.job_id == job_id, Asset.kind == kind, Asset.status == "stored")
+    ).scalar_one_or_none()
+
+
+def signed_content_path(signer: Signer, asset_id: uuid.UUID, ttl: int) -> str:
+    """Same as signed_content_url without the host, for workers that use their own API URL."""
+    expires, signature = signer.sign("download", str(asset_id), ttl)
+    return f"/api/v1/assets/{asset_id}/content?expires={expires}&signature={signature}"

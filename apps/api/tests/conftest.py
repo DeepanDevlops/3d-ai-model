@@ -58,6 +58,12 @@ def make_settings(**overrides: object) -> Settings:
         values.setdefault(
             "storage_signing_key", SecretStr("test-production-signing-key-" + "x" * 20)
         )
+        values.setdefault(
+            "inference_worker_token", SecretStr("test-prod-inference-token-" + "x" * 20)
+        )
+        values.setdefault(
+            "geometry_worker_token", SecretStr("test-prod-geometry-token-" + "x" * 20)
+        )
     return Settings.model_validate(values)
 
 

@@ -22,7 +22,7 @@ export function parseError(status: number, body: unknown): ApiError {
 
 export async function api<T>(
   path: string,
-  init: { method?: string; body?: unknown } = {},
+  init: { method?: string; body?: unknown; headers?: Record<string, string> } = {},
   fetchImpl: FetchLike = fetch,
 ): Promise<ApiResult<T>> {
   let response: Response;
@@ -30,7 +30,10 @@ export async function api<T>(
     response = await fetchImpl(path, {
       method: init.method ?? "GET",
       credentials: "same-origin",
-      headers: init.body === undefined ? undefined : { "Content-Type": "application/json" },
+      headers: {
+        ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...init.headers,
+      },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
     });
   } catch {

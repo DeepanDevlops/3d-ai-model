@@ -45,22 +45,26 @@ All four carry `workspace_id` and `project_id` (RESTRICT foreign keys), like eve
 | engines | One row per reconstruction engine, keyed by `model_id`. **Code-owned** columns (version, adapter, implemented, is_mock, input_modes, max_views, accepted_view_roles, output_types, license_id, in_catalog) are copied from the shared catalogue by `python -m image2mesh_api.maintenance sync-engines`. **Admin-owned** columns (enabled, commercial_eligibility, capability_status, purposes, structures, categories, min_vram_gb, measured runtime, min input resolution, benchmark_version + scores, known_limitations) change only through the audited admin API. `revision` for optimistic locking. CHECK constraints: an enabled engine must be in the catalogue, implemented and verified, and a real engine must also be licence-approved with a recorded benchmark; `is_mock` ⇔ `mock-` id ⇔ `not_applicable` eligibility. Global, not tenant data. |
 | users.is_platform_admin | New column (default false). Set only by `python -m image2mesh_api.admin_cli` (D-43). |
 
+## Implemented tables (Phase 4B, migration `0004`)
+| Table | Purpose and key rules |
+|---|---|
+| jobs | One generation job (PRD §9 `GenerationJob`, D-51). Tenant columns, `status` (PRD §11 states), current work `stage` (inference/geometry), purpose, structure, settings, the router decision (`route`), a snapshot of the confirmed inputs (normalized asset id, view role, SHA-256), `model_id` routed and `model_version` reported by the worker, `is_mock`, `idempotency_key` + `request_hash`, attempts per stage and in total, `retry_count`, lease (`lease_owner`, SHA-256 of the lease token, `lease_expires_at`, `stage_started_at`), `not_before` (backoff), `dispatched_at`, error code/message/retryable, `dead_lettered_at`, timestamps. CHECKs: valid status and stage; `finished_at` set exactly when terminal; lease columns all set or all null; no lease on a finished job; attempts within `max_attempts`; dead-lettered only when FAILED. `UNIQUE(requested_by, idempotency_key)`. Partial indexes for active jobs per workspace, live leases and the dead-letter queue. |
+| job_events | Every status change and lease event: `seq` (unique per job), time, from/to status, stage, attempt, worker id, reason code, detail. **Append-only** (trigger, like `audit_events`). This is the PRD's stage history (`JobStage`): durations are the time between events. |
+| quality_reports | One per job (`job_id` primary key): gate id, passed, and the contract `QualityReport` (checks, measurements, repairs, STL checksum and size, geometry version) verbatim. A later attempt replaces the earlier attempt's report. |
+| assets (extended) | New kinds `raw_mesh` (OBJ, the unmodified model output), `print_stl`, `preview_glb`, and a nullable `job_id`. CHECK: an asset has a `job_id` exactly when it is a job output. Partial unique index: one stored asset per (job, kind); a retried stage's earlier output becomes `purge_pending`. Deleting a project marks job outputs for purging like every other asset. |
+
 ## Planned entities (PRD §9, extended by PB)
 | Entity | Key fields | Phase |
 |---|---|---|
-| asset (extensions) | further kinds (raw_mesh, derived_mesh, preview, stl, manifest…), parent_asset_id, retention_until | 4B+ |
-| model_registry | id, model_id, version, adapter, capabilities_json, resource_profile, license_id, commercial_eligibility, capability_status, is_mock, enabled, health | 4 |
-| generation_job | id, workspace_id, project_id, requested_by, status, idempotency_key, settings_json, route_plan_json, model_id, model_version, attempts, lease_owner, lease_expires_at, timestamps | 4B |
-| job_stage | id, job_id, stage, attempt, status, started_at, finished_at, duration_ms, error_code, safe_message, diagnostics_ref | 4B |
-| quality_report | id, job_id, mesh_asset_id, triangle_count, bounds_mm, watertight, manifold, components, warnings_json, score_version | 4B/7 |
+| asset (extensions) | further kinds (derived_mesh, manifest…), parent_asset_id, retention_until | 7+ |
 | scene_revision | id, scene_id, revision, document_json (assembly contract), created_by, created_at | 8 |
 | usage_ledger | id, workspace_id, job_id, metric, quantity, unit, event_time, idempotency key | 11 (basic in 4B) |
 | project.subject_type | allowed values depend on D-16 | after D-16 (D-32) |
 
 ## Integrity rules
 - Every tenant-owned row carries `workspace_id`. Every service lookup is scoped through `workspaces.service.require()` (tested by the tenant isolation suite).
-- `UNIQUE(workspace_id, idempotency_key)` on generation_job (4B).
-- Job status transitions are validated in code **and** by a DB constraint or trigger on allowed transitions (decided in Phase 4B).
+- `UNIQUE(requested_by, idempotency_key)` on jobs (4B). Keys are per user, so one user's key can never collide with, or reveal, another user's job.
+- Job status transitions are validated in code against one table (`jobs/state.py`, every pair tested), always in a row locked with `SELECT … FOR UPDATE`, and every change appends a `job_events` row in the same transaction. The database enforces state *consistency* with CHECK constraints (see `jobs`) and keeps the history append-only. It does not hold a transition trigger: the allowed pairs live in one place, in code.
 - `UNIQUE(project_id, view_role)` on active input views (3).
 - Audit events cannot be updated or deleted (trigger, Phase 2). In production the application role will also get INSERT/SELECT only on this table (Phase 11). Tests truncate it between cases, which the trigger allows because TRUNCATE is not a row operation.
 

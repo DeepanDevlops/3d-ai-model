@@ -1,6 +1,6 @@
 """Inference worker entry point.
 
-    image2mesh-inference            # run: heartbeat until SIGTERM/SIGINT
+    image2mesh-inference            # run: take jobs and heartbeat until SIGTERM/SIGINT
     image2mesh-inference --check    # verify config + Redis, then exit 0/1
 
 The worker holds no database credentials (SEC-04, D-22).
@@ -18,17 +18,20 @@ from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from redis import Redis
 
+from image2mesh_common.dev_credentials import DEV_INFERENCE_WORKER_TOKEN, check_worker_token
 from image2mesh_common.heartbeat import utc_now
+from image2mesh_common.job_client import JobApi, WorkerConfig, run_job_loop, urllib_transport
 from image2mesh_common.logging import configure_logging
 from image2mesh_common.worker_runtime import (
     HeartbeatTiming,
     WorkerIdentity,
     default_worker_id,
     install_stop_signals,
-    run_heartbeat_loop,
+    run_with_heartbeat,
 )
-from image2mesh_contracts import WorkerKind
+from image2mesh_contracts import WorkerKind, WorkStage, queue_name
 from image2mesh_inference import __version__
+from image2mesh_inference.jobs import make_handler
 from image2mesh_inference.registry import build_adapters, check_vram
 
 logger = logging.getLogger(__name__)
@@ -47,6 +50,10 @@ class InferenceSettings(BaseSettings):
     worker_gpu_vram_gb: float | None = Field(default=None, ge=0)
     heartbeat_interval_seconds: float = Field(default=5, gt=0)
     heartbeat_ttl_seconds: int = Field(default=15, gt=0)
+    # Internal jobs API (D-49): this worker kind's own bearer token, never a DB credential.
+    api_internal_url: str = "http://127.0.0.1:8000"
+    inference_worker_token: SecretStr = SecretStr(DEV_INFERENCE_WORKER_TOKEN)
+    api_timeout_seconds: float = Field(default=30, gt=0)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -56,6 +63,7 @@ def main(argv: list[str] | None = None) -> int:
 
     settings = InferenceSettings()
     configure_logging("inference-worker", settings.log_level)
+    check_worker_token(settings.app_env, settings.inference_worker_token.get_secret_value())
     adapters = build_adapters(settings.app_env, settings.enabled_adapters)
     check_vram(adapters, settings.worker_gpu_vram_gb)
     client = Redis.from_url(settings.redis_url.get_secret_value(), socket_connect_timeout=3)
@@ -78,7 +86,21 @@ def main(argv: list[str] | None = None) -> int:
         gpu_vram_gb=settings.worker_gpu_vram_gb,
     )
     timing = HeartbeatTiming(settings.heartbeat_interval_seconds, settings.heartbeat_ttl_seconds)
-    run_heartbeat_loop(client, identity, timing, stop)
+    api = JobApi(
+        settings.api_internal_url,
+        settings.inference_worker_token.get_secret_value(),
+        urllib_transport(settings.api_timeout_seconds),
+    )
+    config = WorkerConfig(WorkStage.INFERENCE, settings.worker_id, tuple(sorted(adapters)))
+    queues = [queue_name(WorkStage.INFERENCE, m) for m in sorted(adapters)]
+    handler = make_handler(adapters)
+    run_with_heartbeat(
+        client,
+        identity,
+        timing,
+        stop,
+        lambda: run_job_loop(client, queues, api, config, handler, stop),
+    )
     return 0
 
 

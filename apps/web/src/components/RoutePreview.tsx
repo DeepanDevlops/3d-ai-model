@@ -1,7 +1,7 @@
 "use client";
 
 // Purpose and structure selection with the recommended route and its explanation
-// (PB Phase 4, PRD §1.3). A preview only: nothing is queued. Generation arrives in Phase 4B.
+// (PB Phase 4, PRD §1.3). A preview only: nothing is queued; the job panel starts jobs.
 
 import { useEffect, useState } from "react";
 
@@ -140,7 +140,7 @@ export function RoutePreview({ projectId }: { projectId: string }) {
             </details>
           )}
           <p>
-            <small>Preview only. Generation is not available yet.</small>
+            <small>Preview only. The job router decides again when you start a job.</small>
           </p>
         </div>
       )}

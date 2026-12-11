@@ -7,6 +7,7 @@
 #   bash scripts/dev.sh api         # FastAPI on http://127.0.0.1:8000 (auto-reload)
 #   bash scripts/dev.sh inference   # inference worker (mock adapters only)
 #   bash scripts/dev.sh geometry    # geometry worker
+#   bash scripts/dev.sh sweeper     # job sweeper: lease recovery, expiry, re-dispatch (every 5 s)
 #   bash scripts/dev.sh web         # Next.js on http://127.0.0.1:3000
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -27,6 +28,7 @@ case "${1:-}" in
                --reload-dir apps/api/src --reload-dir packages/contracts/src --reload-dir packages/common/src ;;
   inference) exec .venv/bin/image2mesh-inference ;;
   geometry)  exec .venv/bin/image2mesh-geometry ;;
+  sweeper)   exec .venv/bin/python -m image2mesh_api.maintenance sweep-jobs --loop 5 ;;
   web)       cd apps/web && exec npm run dev ;;
-  *) echo "usage: $0 deps|migrate|cleanup|api|inference|geometry|web" >&2; exit 2 ;;
+  *) echo "usage: $0 deps|migrate|cleanup|api|inference|geometry|sweeper|web" >&2; exit 2 ;;
 esac

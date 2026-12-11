@@ -1,0 +1,197 @@
+{
+  "$defs": {
+    "CheckStatus": {
+      "enum": [
+        "pass",
+        "warn",
+        "fail"
+      ],
+      "title": "CheckStatus",
+      "type": "string"
+    },
+    "QualityCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "code": {
+          "pattern": "^[A-Z][A-Z0-9_]*$",
+          "title": "Code",
+          "type": "string"
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Limit"
+        },
+        "message": {
+          "minLength": 1,
+          "title": "Message",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/CheckStatus"
+        },
+        "value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "integer"
+            },
+            {
+              "type": "string"
+            },
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "code",
+        "status",
+        "message"
+      ],
+      "title": "QualityCheck",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Strict print gate result (PRD \u00a78.2). Measurements only: no invented quality score.",
+  "properties": {
+    "bounds_mm": {
+      "maxItems": 3,
+      "minItems": 3,
+      "prefixItems": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "number"
+        }
+      ],
+      "title": "Bounds Mm",
+      "type": "array"
+    },
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/QualityCheck"
+      },
+      "title": "Checks",
+      "type": "array"
+    },
+    "components": {
+      "minimum": 0,
+      "title": "Components",
+      "type": "integer"
+    },
+    "gate": {
+      "description": "Gate id and version, e.g. print-strict-1",
+      "title": "Gate",
+      "type": "string"
+    },
+    "geometry_version": {
+      "title": "Geometry Version",
+      "type": "string"
+    },
+    "passed": {
+      "title": "Passed",
+      "type": "boolean"
+    },
+    "repairs": {
+      "default": [],
+      "description": "Every change made to the raw mesh, in order",
+      "items": {
+        "type": "string"
+      },
+      "title": "Repairs",
+      "type": "array"
+    },
+    "stl_bytes": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stl Bytes"
+    },
+    "stl_sha256": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stl Sha256"
+    },
+    "triangle_count": {
+      "minimum": 0,
+      "title": "Triangle Count",
+      "type": "integer"
+    },
+    "units": {
+      "const": "mm",
+      "default": "mm",
+      "title": "Units",
+      "type": "string"
+    },
+    "vertex_count": {
+      "minimum": 0,
+      "title": "Vertex Count",
+      "type": "integer"
+    },
+    "watertight": {
+      "title": "Watertight",
+      "type": "boolean"
+    },
+    "winding_consistent": {
+      "title": "Winding Consistent",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "gate",
+    "passed",
+    "checks",
+    "triangle_count",
+    "vertex_count",
+    "components",
+    "watertight",
+    "winding_consistent",
+    "bounds_mm",
+    "geometry_version"
+  ],
+  "title": "QualityReport",
+  "type": "object"
+}

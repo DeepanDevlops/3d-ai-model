@@ -1,5 +1,18 @@
 # Changelog
 
+## [Phase 4B] — 2026-12-11
+### Added
+- Contracts 0.4.0 (`jobs.py`): `JobStatus`, `WorkStage`, `JobDispatch` and `queue_name`, the internal API bodies (`ClaimRequest`, `Claim`, `LeaseBody`, `ProgressBody`, `CompleteBody`, `FailBody`, `ProvenanceBody`), `QualityCheck` and `QualityReport`; six new JSON Schemas.
+- `jobs` module: `jobs`, append-only `job_events` and `quality_reports` tables; `assets.job_id` and kinds `raw_mesh`, `print_stl`, `preview_glb` (migration `0004`). State machine as data (`jobs/state.py`), idempotent create that re-runs the router and snapshots the confirmed inputs, cancel, retry, result with signed links, leases, retries with backoff and jitter, dead-letter queue, per-workspace limit, sweeper (`maintenance sweep-jobs [--loop]`, `bash scripts/dev.sh sweeper`) (D-50, D-51).
+- User API: `POST/GET /api/v1/projects/{id}/jobs`, `GET /api/v1/jobs/{id}`, `POST .../cancel`, `POST .../retry`, `GET .../result`. Admin API: `GET /api/v1/admin/jobs/dead-letter`, `POST /api/v1/admin/jobs/{id}/retry`. Internal worker API `/internal/v1/jobs/{id}/claim|heartbeat|progress|artifacts/{name}|complete|fail` with per-worker-kind tokens and lease tokens (D-49).
+- `packages/common`: `job_client` (stdlib HTTP client, claim → lease keeper → handler → complete/fail, Redis list consumer) and `dev_credentials`.
+- Inference worker: takes jobs, downloads and hash-checks inputs, runs the adapter, stores the raw mesh as OBJ, reports provenance.
+- Geometry worker: OBJ reader, print pipeline (recorded repairs on a copy, mm scaling, strict gate `print-strict-1`), binary STL + GLB export, independent `struct` STL reader for the reopen check (D-52).
+- Web: job panel (start, live persisted status and history, cancel, retry, quality checks, repairs, STL download) and a three.js GLB viewer. New dependencies `three` 0.187.0 and `@types/three` 0.187.0 (MIT, approved, D-53).
+- Tests: state-machine pair tests, pipeline/STL/OBJ tests, job-client tests, 13 job integration tests (vertical slice, worker crash and lease recovery, DLQ, failed print gate, cancel, deleted project, lost dispatch, limits, worker auth, leases, append-only history), tenant suite extended, smoke runs a mock job through real worker processes to a reopened STL.
+### Changed
+- D-07 approved; D-25 resolved by D-50. `create_app` accepts a `dispatcher`. Asset downloads name STLs `image2mesh-<job>.stl` and serve them as attachments. The route preview text points to the job panel. `.env.example` documents the worker tokens and `API_INTERNAL_URL`.
+
 ## [Phase 4] — 2026-12-11
 ### Added
 - Contracts 0.3.0: `Purpose` (6) and `Structure` (4) enums; `EngineSpec` and `ENGINE_CATALOG` (`mock-cube`, `trellis-image-large` as a disabled, unimplemented candidate); `WorkerHeartbeat.gpu_vram_gb`; schema `engine_spec`.

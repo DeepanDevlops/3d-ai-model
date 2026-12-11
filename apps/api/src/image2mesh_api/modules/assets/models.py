@@ -17,7 +17,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 from image2mesh_api.db import Base
 
 UPLOAD_STATUSES = ("pending", "received", "completed", "rejected", "expired")
-ASSET_KINDS = ("original", "normalized", "thumbnail")
+ASSET_KINDS = ("original", "normalized", "thumbnail", "raw_mesh", "print_stl", "preview_glb")
+# Job outputs (Phase 4B). The raw model output is kept unchanged; derived meshes are new rows.
+JOB_ASSET_KINDS = ("raw_mesh", "print_stl", "preview_glb")
 ASSET_STATUSES = ("stored", "purge_pending", "purged")
 
 
@@ -61,6 +63,17 @@ class Asset(Base):
         CheckConstraint(f"status IN {ASSET_STATUSES}", name="status_valid"),
         CheckConstraint("status <> 'purged' OR purged_at IS NOT NULL", name="purged_at_set"),
         Index("ix_assets_project", "project_id"),
+        CheckConstraint(
+            f"(job_id IS NOT NULL) = (kind IN {JOB_ASSET_KINDS})", name="job_assets_have_job"
+        ),
+        # One output of each kind per job: a retried stage replaces nothing silently.
+        Index(
+            "uq_assets_job_kind",
+            "job_id",
+            "kind",
+            unique=True,
+            postgresql_where=text("job_id IS NOT NULL AND status = 'stored'"),
+        ),
         Index(
             "ix_assets_purge_pending", "status", postgresql_where=text("status = 'purge_pending'")
         ),
@@ -72,6 +85,7 @@ class Asset(Base):
     )
     project_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("projects.id", ondelete="RESTRICT"))
     kind: Mapped[str] = mapped_column(String(16))
+    job_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("jobs.id", ondelete="RESTRICT"))
     storage_key: Mapped[str] = mapped_column(String(300), unique=True)
     content_type: Mapped[str] = mapped_column(String(32))
     size_bytes: Mapped[int] = mapped_column(BigInteger)

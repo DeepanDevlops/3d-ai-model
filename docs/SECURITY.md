@@ -21,6 +21,16 @@ Untrusted images (parser exploits, decompression bombs), untrusted model output 
 ## Agent rules
 Claude Code must not change model licences, security boundaries or retention policy without explicit user review (PRD §15.1).
 
+## Phase 4B state
+- **Worker credentials (D-49):** one bearer token per worker kind, compared in constant time; a token works only for its own stage's internal calls and never on user routes, and session cookies never work on internal routes (tested in the tenant suite). Development tokens are built in so a fresh checkout runs, and are refused in production by the API and by each worker. Workers still hold no database credentials (D-22).
+- **Leases:** every worker call after claim needs the job's current lease token (256-bit random; only its SHA-256 is stored). Expired, replaced, cancelled or forged leases get 409 and the worker drops its work, so a crashed-then-revived worker cannot overwrite a newer attempt (tested).
+- **What workers can store:** only server-generated keys under the job's project; only the outputs allowed for their stage; byte-level type and size checks (`JOB_ARTIFACT_MAX_BYTES`, 200 MB) before storing. The API never parses a mesh. Input images are handed out as 5-minute signed links and checked against the recorded SHA-256 by the worker.
+- **Tenant isolation:** six job routes added to the suite (now 29 request types × 3 project states); foreign jobs, results and job lists are 404 and indistinguishable from missing ones; the victim's job is unchanged after every attack. STL and preview links are signed capabilities that come only from an authorized `GET /jobs/{id}/result`.
+- **Idempotency keys** are scoped to the requesting user, so keys cannot collide across users or reveal another user's job.
+- **Mocks:** a job records `is_mock` from the router and the worker must report the same engine and mock flag, or the attempt fails with `PROVENANCE_MISMATCH`. The UI and the result notes say a mock produced the mesh.
+- **Print safety:** an STL that fails the strict gate is never offered (no STL is written, and an uploaded one is purged).
+- **Audit:** `job.created`, `job.cancelled`, `job.retried` (with `via=user|admin`). The job history (`job_events`) is append-only by trigger.
+
 ## Phase 4 state
 - **Platform admins (D-43):** a separate `users.is_platform_admin` flag, unrelated to workspace roles. It can be granted or revoked only from the command line on a trusted host (`python -m image2mesh_api.admin_cli grant|revoke|list`), never over HTTP, so no web session can create another admin. Each change is audited. The flag is re-read on every request, so revocation is immediate (tested).
 - **Admin routes:** anonymous → 401, signed-in non-admin → 403 `ADMIN_REQUIRED` *before* any lookup, identical for real and made-up engine ids (tested). Every engine edit is audited with actor and old/new values; stale edits are refused by revision.

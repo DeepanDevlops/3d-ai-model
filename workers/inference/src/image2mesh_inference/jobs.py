@@ -1,0 +1,61 @@
+"""Inference stage handler: inputs -> adapter -> raw mesh (OBJ) + provenance."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from image2mesh_common.job_client import Handler, JobContext, WorkError
+from image2mesh_contracts import CompleteBody, ProvenanceBody
+from image2mesh_inference import __version__
+from image2mesh_inference.adapters.base import (
+    GenerationRequest,
+    InputImage,
+    RawMesh,
+    ReconstructionAdapter,
+)
+
+
+def write_obj(mesh: RawMesh, path: Path) -> Path:
+    """The raw output exactly as the adapter returned it (no repair, no scaling)."""
+    with path.open("w", encoding="ascii") as fh:
+        fh.write("# image2mesh raw model output (model units, unmodified)\n")
+        fh.writelines(f"v {x!r} {y!r} {z!r}\n" for x, y, z in mesh.vertices)
+        fh.writelines(f"f {a + 1} {b + 1} {c + 1}\n" for a, b, c in mesh.faces)
+    return path
+
+
+def make_handler(adapters: dict[str, ReconstructionAdapter]) -> Handler:
+    def handle(ctx: JobContext) -> CompleteBody:
+        adapter = adapters.get(ctx.claim.model_id)
+        if adapter is None:
+            raise WorkError(
+                "ADAPTER_NOT_SERVED", "This worker does not serve the engine.", retryable=True
+            )
+        images = []
+        for n, ref in enumerate(ctx.claim.inputs):
+            path = ctx.api.download(ref.url, ctx.workdir / f"input-{n}.png", sha256=ref.sha256)
+            images.append(
+                InputImage(view_role=ref.view_role, sha256=ref.sha256, local_path=str(path))
+            )
+        request = GenerationRequest(images=tuple(images))
+        rejection = adapter.validate_capabilities(request)
+        if rejection is not None:
+            raise WorkError("ADAPTER_REJECTED", rejection.message, retryable=False)
+        ctx.check_lease()
+        mesh = adapter.normalize_output(adapter.generate(request))
+        ctx.check_lease()
+        ctx.api.put_artifact(
+            ctx.job_id, ctx.token, "raw_mesh", write_obj(mesh, ctx.workdir / "raw.obj")
+        )
+        meta = adapter.metadata()
+        return CompleteBody(
+            lease_token=ctx.token,
+            provenance=ProvenanceBody(
+                model_id=meta.model_id,
+                model_version=meta.version,
+                is_mock=meta.is_mock,
+                worker_version=__version__,
+            ),
+        )
+
+    return handle

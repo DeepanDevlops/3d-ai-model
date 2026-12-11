@@ -169,3 +169,18 @@ def delete(uow: UnitOfWork, auth: Authenticated, project_id: uuid.UUID) -> None:
     )
     # Stored files are deleted after commit (router) or by the maintenance command.
     assets.mark_project_for_purge(uow.db, project.id)
+
+
+def is_deleted(db: Session, project_id: uuid.UUID) -> bool:
+    """For background work (jobs, sweeper): no authorization, a plain status read."""
+    status = db.execute(select(Project.status).where(Project.id == project_id)).scalar_one_or_none()
+    return status is None or status == "deleted"
+
+
+def deleted_project_ids(db: Session, project_ids: list[uuid.UUID]) -> set[uuid.UUID]:
+    if not project_ids:
+        return set()
+    rows = db.execute(
+        select(Project.id).where(Project.id.in_(project_ids), Project.status == "deleted")
+    )
+    return set(rows.scalars())

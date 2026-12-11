@@ -12,6 +12,7 @@ from image2mesh_api.modules.audit import models as audit_models
 from image2mesh_api.modules.engine_registry import models as engine_models
 from image2mesh_api.modules.identity import models as identity_models
 from image2mesh_api.modules.input_qa import models as input_models
+from image2mesh_api.modules.jobs import models as job_models
 from image2mesh_api.modules.projects import models as project_models
 from image2mesh_api.modules.workspaces import models as workspace_models
 
@@ -22,6 +23,7 @@ __all__ = [
     "engine_models",
     "identity_models",
     "input_models",
+    "job_models",
     "project_models",
     "workspace_models",
 ]

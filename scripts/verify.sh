@@ -72,6 +72,7 @@ smoke() (
   #   - the web page renders that live status
   #   - a fresh database migrates with the documented alembic command
   #   - register / email link / login / project flow works through the dev mail sink
+  #   - a mock job runs through the real worker processes to a downloadable, reopened STL
   local logdir pids=() ok=1 body="" page=""
   logdir=$(mktemp -d)
   set -a; . ./.env.example; set +a
@@ -82,10 +83,11 @@ smoke() (
   echo "migrated empty smoke database to head"
   $PY/python -m image2mesh_api.maintenance sync-engines >"$logdir/sync.log" 2>&1 || { echo "engine sync failed"; cat "$logdir/sync.log"; return 1; }
   echo "engine catalogue synced: $(tail -1 "$logdir/sync.log")"
-  export HEARTBEAT_INTERVAL_SECONDS=1 HEARTBEAT_TTL_SECONDS=3 API_BASE_URL=http://127.0.0.1:8765
+  export HEARTBEAT_INTERVAL_SECONDS=1 HEARTBEAT_TTL_SECONDS=3 API_BASE_URL=http://127.0.0.1:8765 API_INTERNAL_URL=http://127.0.0.1:8765
   $PY/uvicorn image2mesh_api.main:create_app --factory --host 127.0.0.1 --port 8765 >"$logdir/api.log" 2>&1 & pids+=($!)
   WORKER_ID=smoke-inference $PY/image2mesh-inference >"$logdir/inference.log" 2>&1 & pids+=($!)
   WORKER_ID=smoke-geometry $PY/image2mesh-geometry >"$logdir/geometry.log" 2>&1 & pids+=($!)
+  $PY/python -m image2mesh_api.maintenance sweep-jobs --loop 1 >"$logdir/sweeper.log" 2>&1 & pids+=($!)
   (cd apps/web && NEXT_TELEMETRY_DISABLED=1 exec ./node_modules/.bin/next start --hostname 127.0.0.1 --port 8766) >"$logdir/web.log" 2>&1 & pids+=($!)
   for _ in $(seq 1 30); do
     body=$(curl -s http://127.0.0.1:8765/api/v1/health/ready || true)
@@ -112,7 +114,9 @@ smoke() (
   $PY/image2mesh-inference --check >/dev/null 2>&1 || { echo "inference --check failed"; ok=1; }
   $PY/image2mesh-geometry --check >/dev/null 2>&1 || { echo "geometry --check failed"; ok=1; }
   # Production must refuse the mock adapter.
-  if APP_ENV=production $PY/image2mesh-inference --check >/dev/null 2>&1; then
+  # (with a private worker token, so the mock adapter is the only thing it can object to)
+  if APP_ENV=production INFERENCE_WORKER_TOKEN=smoke-private-token-0123456789abcdefgh \
+      $PY/image2mesh-inference --check >/dev/null 2>&1; then
     echo "inference worker accepted a mock adapter in production"; ok=1
   else echo "production correctly refuses mock adapter"; fi
   kill "${pids[@]}" 2>/dev/null; wait "${pids[@]}" 2>/dev/null

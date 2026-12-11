@@ -1,0 +1,30 @@
+{
+  "$defs": {
+    "WorkStage": {
+      "description": "The unit a worker claims. Geometry covers GEOMETRY_PROCESSING, QUALITY_CHECK, EXPORTING.",
+      "enum": [
+        "inference",
+        "geometry"
+      ],
+      "title": "WorkStage",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "job_id": {
+      "pattern": "^[0-9a-f-]{36}$",
+      "title": "Job Id",
+      "type": "string"
+    },
+    "stage": {
+      "$ref": "#/$defs/WorkStage"
+    }
+  },
+  "required": [
+    "job_id",
+    "stage"
+  ],
+  "title": "JobDispatch",
+  "type": "object"
+}

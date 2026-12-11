@@ -2,7 +2,10 @@
 
 register -> read the verification link from the development mail sink -> verify -> sign in
 -> create a project in the personal workspace -> read it back -> cross-site write refused
--> signed image upload -> sandboxed preflight -> signed download of the original -> confirm.
+-> signed image upload -> sandboxed preflight -> signed download of the original -> confirm
+-> (Phase 4B) enable the mock engine as a platform admin -> start a job -> the separately
+running inference and geometry workers take it -> SUCCEEDED -> download the STL with only
+its signed link and reopen it.
 
 Standard library only. Usage: python scripts/smoke_auth.py <api_base_url> <mail_dir>
 """
@@ -11,15 +14,19 @@ from __future__ import annotations
 
 import json
 import re
+import struct
+import subprocess
 import sys
 import time
 import uuid
+from collections.abc import Callable
 from http.cookiejar import CookieJar
 from pathlib import Path
 from typing import Any
 from urllib.error import HTTPError
 from urllib.request import HTTPCookieProcessor, Request, build_opener
 
+Call = Callable[..., tuple[int, Any]]
 TOKEN = re.compile(r"token=([A-Za-z0-9_-]{43})")
 
 
@@ -115,13 +122,59 @@ def main(base: str, mail_dir: Path) -> int:
     status, _ = call("POST", f"/api/v1/projects/{pid}/inputs/confirm", {"mode": "single"})
     check(status == 204, status)
 
+    job_slice(call, email, pid)
+
     check(call("POST", "/api/v1/auth/logout")[0] == 204, "logout")
     check(call("GET", "/api/v1/auth/me")[0] == 401, "session still valid after logout")
     print(
         "auth smoke ok: register, email link, login, project create/read, CSRF refusal,"
-        " signed upload + preflight + download + confirm, logout"
+        " signed upload + preflight + download + confirm, mock job to a printable STL, logout"
     )
     return 0
+
+
+def job_slice(call: Call, email: str, pid: str) -> None:
+    """Phase 4B over real processes: API, inference worker, geometry worker, sweeper."""
+    subprocess.run(  # noqa: S603 - fixed module and a generated test address
+        [sys.executable, "-m", "image2mesh_api.admin_cli", "grant", email],
+        check=True,
+        capture_output=True,
+    )
+    status, engine = call("GET", "/api/v1/admin/engines/mock-cube")
+    check(status == 200, (status, engine))
+    status, engine = call(
+        "PATCH",
+        "/api/v1/admin/engines/mock-cube",
+        {"revision": engine["revision"], "enabled": True},
+    )
+    check(status == 200 and engine["enabled"], (status, engine))
+    body = {
+        "purpose": "3D_PRINT",
+        "structure": "SINGLE_MESH",
+        "settings": {"longest_dimension_mm": 40},
+    }
+    key = {"Idempotency-Key": f"smoke-{uuid.uuid4().hex}"}
+    status, job = call("POST", f"/api/v1/projects/{pid}/jobs", body, key)
+    for _ in range(10):  # the worker's first heartbeat may still be on its way
+        if status != 409:
+            break
+        time.sleep(1)
+        status, job = call("POST", f"/api/v1/projects/{pid}/jobs", body, key)
+    check(status == 201 and job["status"] == "QUEUED", (status, job))
+    for _ in range(60):
+        status, job = call("GET", f"/api/v1/jobs/{job['id']}")
+        if job["status"] in ("SUCCEEDED", "FAILED", "CANCELLED", "EXPIRED"):
+            break
+        time.sleep(0.5)
+    check(job["status"] == "SUCCEEDED", job)
+    status, result = call("GET", f"/api/v1/jobs/{job['id']}/result")
+    check(status == 200 and result["report"]["passed"], (status, result))
+    with build_opener().open(result["print_stl_url"], timeout=10) as resp:  # signed link only
+        stl = resp.read()
+    (count,) = struct.unpack_from("<I", stl, 80)
+    check(count == 12 and len(stl) == 84 + 50 * count, "STL does not reopen as 12 triangles")
+    with build_opener().open(result["preview_glb_url"], timeout=10) as resp:
+        check(resp.read(4) == b"glTF", "preview is not a GLB")
 
 
 if __name__ == "__main__":

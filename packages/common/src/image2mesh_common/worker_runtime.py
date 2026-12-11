@@ -1,8 +1,5 @@
-"""Shared worker process skeleton: heartbeat until asked to stop.
-
-Job consumption is added in Phase 4B. Until then a worker proves it can reach Redis
-and advertises itself, which is what the API readiness endpoint reports.
-"""
+"""Shared worker process skeleton: heartbeat in a background thread while the job loop
+(``job_client.run_job_loop``) runs, until asked to stop."""
 
 from __future__ import annotations
 
@@ -93,3 +90,21 @@ def install_stop_signals(stop: threading.Event) -> None:
 
     signal.signal(signal.SIGTERM, _handler)
     signal.signal(signal.SIGINT, _handler)
+
+
+def run_with_heartbeat(
+    client: Redis,
+    identity: WorkerIdentity,
+    timing: HeartbeatTiming,
+    stop: threading.Event,
+    work: Callable[[], None],
+) -> None:
+    beat = threading.Thread(
+        target=run_heartbeat_loop, args=(client, identity, timing, stop), daemon=True
+    )
+    beat.start()
+    try:
+        work()
+    finally:
+        stop.set()
+        beat.join(timeout=10)

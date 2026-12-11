@@ -45,21 +45,33 @@ Status: Phase 2 implements authentication, workspaces, membership, invitations a
 | GET | /api/v1/assets/{asset_id}/content?expires=&signature= | Signed download of a stored file; `nosniff`, `CSP: sandbox`, originals as attachment (**implemented**) | 3 |
 | GET | /api/v1/routing/profiles | Purpose and structure profiles with honest availability (`experimental` / `planned`) and allowed structures per purpose (**implemented**) | 4 |
 | POST | /api/v1/projects/{id}/routing/preview | `{purpose, structure, preferred_model_id?}` → outcome `ROUTED` / `NEED_MORE_INPUT` / `UNSUPPORTED` / `UNAVAILABLE`, primary + fallback, reasons, warnings, ranked engines, exclusions with every reason. Any member (view permission). A preview: nothing is stored or queued. Operator-only exclusions (disabled, unapproved...) are counted in `hidden_exclusions` for non-admins (**implemented**) | 4 |
-| POST | /api/v1/projects/{id}/jobs | Create job (idempotent) | 4B |
-| GET | /api/v1/jobs/{id} | Status, stage history, warnings | 4B |
-| POST | /api/v1/jobs/{id}/cancel | Cooperative cancel | 4B |
-| POST | /api/v1/jobs/{id}/retry | Retry eligible failed job | 4B |
-| GET | /api/v1/jobs/{id}/result | Result metadata and quality report | 4B |
+| POST | /api/v1/projects/{id}/jobs | `{purpose, structure, preferred_model_id?, settings: {longest_dimension_mm}}` with a required `Idempotency-Key` header (8–100 chars). Re-runs the router, snapshots the confirmed inputs and stores the decision; 201 `QUEUED`. The same key with the same body returns the same job (200); with a different body 409. Edit permission (**implemented**) | 4B |
+| GET | /api/v1/projects/{id}/jobs | The project's latest 50 jobs (**implemented**) | 4B |
+| GET | /api/v1/jobs/{id} | Status, work stage, engine and the version the worker reported, `is_mock`, route warnings, attempts, next retry time, error, `can_cancel` / `can_retry`, and the persisted event history (**implemented**) | 4B |
+| POST | /api/v1/jobs/{id}/cancel | Cancel an active job. A worker still holding it loses its lease and drops the work (**implemented**) | 4B |
+| POST | /api/v1/jobs/{id}/retry | Retry a FAILED job from the stage that failed, unless retrying cannot change the result (e.g. `PRINT_GATE_FAILED`) (**implemented**) | 4B |
+| GET | /api/v1/jobs/{id}/result | Quality report (checks, measurements, repairs), notes (STL is geometry only, mock notice), and once SUCCEEDED signed 5-min links to the preview GLB and the binary STL. This replaces the planned `POST /assets/{id}/download-url`: links come only with an authorized result read (**implemented**) | 4B |
 | GET/PATCH | /api/v1/scenes/{id} | Assembly read/revise | 8 |
-| POST | /api/v1/assets/{id}/download-url | Short-lived signed URL for generated assets (input images already get signed links in `GET /inputs`) | 4B |
 | GET | /api/v1/admin/engines, /api/v1/admin/engines/{model_id} | Engine registry rows. **Platform admins only** (D-43): signed-in non-admins get 403 before any lookup (**implemented**) | 4 |
 | PATCH | /api/v1/admin/engines/{model_id} | Edit admin-owned fields with `revision` (optimistic lock): enabled, commercial eligibility, capability status, purposes, structures, categories, VRAM, measured runtime, minimum input resolution, benchmark version + scores, limitations. Code-owned facts (input modes, max views, outputs, licence id) are refused. Enabling checks the onboarding rules. Audited with old and new values (**implemented**) | 4 |
-| GET/POST | /api/v1/admin/jobs… | Inspect, retry, dead-letter | 4B/11 |
+| GET | /api/v1/admin/jobs/dead-letter | Dead-lettered jobs, newest first. Platform admins only (**implemented**) | 4B |
+| POST | /api/v1/admin/jobs/{id}/retry | Retry a dead-lettered job; audited with `via=admin` (**implemented**) | 4B |
 
-## Internal worker API
-Workers report through `/internal/v1/jobs/{id}/…` (heartbeat, stage-start, stage-result, fail). These endpoints are authenticated with a per-worker service credential and are not exposed publicly. The exact auth scheme is an ADR in Phase 4B.
+## Internal worker API (Phase 4B, D-49)
+Not for browsers. `Authorization: Bearer <worker-kind token>`; a session cookie gets 401 `WORKER_AUTH_REQUIRED`. Bodies are the contracts in `packages/contracts/src/image2mesh_contracts/jobs.py` (JSON Schemas in `packages/contracts/schemas/job_*.schema.json`).
 
-## Error codes (Phases 2–4)
+| Method | Path | Body → answer |
+|---|---|---|
+| POST | /internal/v1/jobs/{id}/claim | `ClaimRequest {stage, worker_id, adapters}` → `Claim {attempt, lease_token, lease_seconds, model_id, settings, inputs[signed links + sha256] or raw_mesh_url}` |
+| POST | /internal/v1/jobs/{id}/heartbeat | `{lease_token}` → `{lease_seconds}` (renews the lease) |
+| POST | /internal/v1/jobs/{id}/progress | `{lease_token, status: QUALITY_CHECK|EXPORTING}` → 204 (geometry only; repeated reports are idempotent) |
+| PUT | /internal/v1/jobs/{id}/artifacts/{raw_mesh|print_stl|preview_glb} | raw bytes, header `X-Lease-Token` → 204. Inference may upload `raw_mesh` (OBJ), geometry `print_stl` and `preview_glb`. Header/size sanity checks only; no mesh parsing in the API |
+| POST | /internal/v1/jobs/{id}/complete | `{lease_token, provenance}` (inference) or `{lease_token, report}` (geometry) → 204 |
+| POST | /internal/v1/jobs/{id}/fail | `{lease_token, code, message, retryable}` → 204 |
+
+Workers must drop their work on `LEASE_LOST`, `JOB_NOT_ACTIVE`, `JOB_ALREADY_CLAIMED`, `WRONG_STAGE`, `JOB_NOT_DUE` or `ADAPTER_NOT_SERVED` (409).
+
+## Error codes (Phases 2–4B)
 | Code | HTTP | Meaning |
 |---|---|---|
 | UNAUTHENTICATED | 401 | No valid session |
@@ -91,5 +103,20 @@ Workers report through `/internal/v1/jobs/{id}/…` (heartbeat, stage-start, sta
 | ENGINE_NOT_ENABLEABLE | 409 | Enabling (or keeping enabled) an engine that fails the onboarding rules; the message lists them (`NOT_IN_CATALOG`, `NOT_IMPLEMENTED`, `CAPABILITY_NOT_VERIFIED`, `LICENSE_NOT_APPROVED`, `BENCHMARK_MISSING`, `MOCK_IN_PRODUCTION`) |
 | ELIGIBILITY_INVALID | 422 | Mocks are always `not_applicable`; real engines never are |
 | BENCHMARK_VERSION_REQUIRED | 422 | Benchmark scores sent without a benchmark version |
+
+| IDEMPOTENCY_KEY_REUSED | 409 | The `Idempotency-Key` was already used by you for a different job request |
+| ROUTE_NOT_AVAILABLE | 409 | No engine can take the job now; the message carries the router outcome and reason codes |
+| INPUTS_NOT_CONFIRMED | 409 | Confirm the input images first |
+| TOO_MANY_ACTIVE_JOBS | 409 | The workspace already has the maximum number of active jobs (3) |
+| JOB_FINISHED | 409 | Cancel on a finished job |
+| JOB_NOT_RETRYABLE | 409 | Retry on a job that is not FAILED, or whose failure a retry cannot change |
+| JOB_NOT_DEAD_LETTERED | 409 | Admin retry on a job that is not in the dead-letter queue |
+| RESULT_UNAVAILABLE | 409 | The job succeeded but its files were deleted (project deletion) |
+| WORKER_AUTH_REQUIRED | 401 | Internal API without a valid worker token |
+| LEASE_LOST, JOB_NOT_ACTIVE, JOB_ALREADY_CLAIMED, WRONG_STAGE, JOB_NOT_DUE, ADAPTER_NOT_SERVED | 409 | Internal API: the work is not (or no longer) this worker's |
+| ARTIFACT_NOT_ALLOWED / ARTIFACT_INVALID / ARTIFACT_TOO_LARGE | 409 / 422 / 413 | Internal API: wrong output for the stage / not the declared file type / over `JOB_ARTIFACT_MAX_BYTES` |
+| INCOMPLETE_RESULT / REPORT_INCONSISTENT | 422 | Internal API: complete without the required uploads, or a report that does not match the stored STL |
+
+Job failure codes (in `error.code` of a job, not HTTP errors): `LEASE_EXPIRED` (worker stopped responding), `STAGE_TIMEOUT`, `WORKER_ERROR`, `DOWNLOAD_FAILED`, `INPUT_GONE`, `INPUT_INTEGRITY`, `ADAPTER_REJECTED`, `RAW_MESH_MISSING`, `RAW_MESH_INVALID`, `PROVENANCE_MISMATCH`, `PRINT_GATE_FAILED`. A job that expires in a queue has `QUEUE_TIMEOUT`.
 
 Routing outcomes are not errors: the preview always answers 200 with an `outcome` and reason codes (see `AI_ENGINE_REGISTRY.md`, "Routing rules").

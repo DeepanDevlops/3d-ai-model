@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from image2mesh_contracts import AdapterMetadata, catalog_by_id
@@ -98,3 +100,20 @@ def test_worker_refuses_adapter_larger_than_its_gpu() -> None:
     with pytest.raises(InsufficientVramError):
         check_vram({"big": Big()}, 12)
     check_vram({"big": Big()}, 16)
+
+
+def test_raw_obj_is_the_adapter_output_unchanged(tmp_path: Path) -> None:
+    from image2mesh_inference.jobs import write_obj  # noqa: PLC0415 - keeps the import local
+
+    adapter = MockCubeAdapter()
+    mesh = adapter.normalize_output(adapter.generate(GenerationRequest(images=(_img(),))))
+    lines = write_obj(mesh, tmp_path / "raw.obj").read_text().splitlines()
+    vertices = [tuple(float(x) for x in ln.split()[1:]) for ln in lines if ln.startswith("v ")]
+    faces = [tuple(int(x) - 1 for x in ln.split()[1:]) for ln in lines if ln.startswith("f ")]
+    assert vertices == [tuple(float(c) for c in v) for v in mesh.vertices]
+    assert faces == list(mesh.faces)
+
+
+def test_unlabelled_single_image_is_accepted() -> None:
+    image = InputImage(view_role=None, sha256="0" * 64, local_path="/tmp/x.png")  # noqa: S108 - never opened
+    assert MockCubeAdapter().validate_capabilities(GenerationRequest(images=(image,))) is None
