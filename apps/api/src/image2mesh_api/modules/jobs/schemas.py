@@ -77,4 +77,8 @@ class JobResultOut(BaseModel):
     is_mock: bool
     model_id: str
     model_version: str | None
+    provenance: dict[str, Any] | None = Field(
+        description="What really ran: revisions, checkpoint hash, licence, seed, runtime, "
+        "VRAM peak, input and raw-output hashes. Values the worker could not measure are null."
+    )
     notes: list[str]

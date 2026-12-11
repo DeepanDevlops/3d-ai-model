@@ -27,7 +27,7 @@ These are claims as stated by the vendors, not our measurements.
 | **Hunyuan3D-2mv**, ckpt `tencent/Hunyuan3D-2mv` (`hunyuan3d-dit-v2-mv`, 1.1B; fast/turbo variants) | Dict of named views. Model card example uses front/left/back. Card: "finetuned … to support multiview controlled shape generation". Shape only. | VRAM **not stated** | HF tag "tencent-hunyuan-community". Full licence text **not yet read**. | Strongest **genuine multi-view** candidate for Phase 6, pending licence and territory decision. |
 | **Hunyuan3D-2mini** (`hunyuan3d-dit-v2-mini`, 0.6B) | Single image, shape | Not stated | Community licence family (unverified) | Possible low-VRAM alternative. Needs verification. |
 
-Open verification items before integration: TRELLIS submodule and dependency licences (diffoctreerast, modified FlexiCubes, nvdiffrast, kaolin), TRELLIS.2 HF weight licence, the full Hunyuan3D-2/2mv licence, 2mv's accepted view keys (is "right" accepted?), 2mv VRAM, TripoSR output file format and CPU feasibility.
+TRELLIS dependency licences were read in Phase 5 (`MODEL_EVALUATION.md`, D-54): nvdiffrast, diffoctreerast and diff-gaussian-rasterization are non-commercial and not used; the FlexiCubes fork, DINOv2 and `u2net` are still open. Other open items: TRELLIS.2 HF weight licence, the full Hunyuan3D-2/2mv licence, 2mv's accepted view keys (is "right" accepted?), 2mv VRAM, TripoSR output file format and CPU feasibility.
 
 ## Implemented registry (Phase 4)
 - **Catalogue** (`packages/contracts/src/image2mesh_contracts/engines.py`, `ENGINE_CATALOG`): the code-owned facts of each engine. Inference-worker adapters return exactly this metadata (test `test_worker_adapters_match_the_shared_engine_catalogue`).
@@ -39,7 +39,7 @@ Registered now:
 | model_id | Implemented | Capability | Licence status | Enabled by default |
 |---|---|---|---|---|
 | `mock-cube` | yes (development/test only) | verified (it really returns a cube) | not_applicable | no |
-| `trellis-image-large` | **no** (Phase 5) | experimental | pending_legal | no, and cannot be enabled until implemented, verified, approved and benchmarked |
+| `trellis-image-large` | **yes** (Phase 5, geometry only, not yet GPU-run) | experimental | pending_legal | no, and cannot be enabled until implemented, verified, approved and benchmarked |
 
 ## Routing rules (Phase 4, D-46)
 The router (`apps/api/src/image2mesh_api/modules/routing/policy.py`) is a pure function, tested by `apps/api/tests/test_routing_policy.py` (table-driven plus a 3,000-state randomised invariant sweep).

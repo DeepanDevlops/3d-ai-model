@@ -112,6 +112,19 @@ class ProvenanceBody(BaseModel):
     model_version: str
     is_mock: bool
     worker_version: str
+    # Phase 5 (PB: capture checkpoint hash, repository revision, licence, runtime, VRAM peak,
+    # input hash and output checksum). None where an adapter has nothing real to report.
+    license_id: str | None = None
+    code_revision: str | None = Field(default=None, max_length=100)
+    checkpoint_revision: str | None = Field(default=None, max_length=100)
+    checkpoint_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    seed: int | None = None
+    runtime_seconds: float | None = Field(default=None, ge=0)
+    vram_peak_gb: float | None = Field(default=None, ge=0)
+    input_sha256: tuple[str, ...] = ()
+    raw_mesh_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    raw_vertices: int | None = Field(default=None, ge=0)
+    raw_faces: int | None = Field(default=None, ge=0)
 
 
 class CheckStatus(str, Enum):

@@ -27,3 +27,6 @@ The first real adapter (Phase 5) is **TRELLIS**, checkpoint `microsoft/TRELLIS-i
 - TripoSR: lower VRAM (~6 GB) and MIT, but the PRD does not expect detailed figurine quality.
 - TRELLIS.2: needs ≥24 GB. Can be considered later as a premium route.
 - Hunyuan3D: blocked by the territory decision.
+
+## Update 2026-12-11 (Phase 5, D-54)
+The licence review of consequence 4 is done: nvdiffrast, diffoctreerast and diff-gaussian-rasterization are non-commercial. TRELLIS is therefore integrated **geometry-only**, without them. Details and the remaining open items are in `docs/MODEL_EVALUATION.md`.

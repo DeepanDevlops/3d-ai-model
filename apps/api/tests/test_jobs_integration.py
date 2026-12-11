@@ -27,18 +27,21 @@ from image2mesh_common.dev_credentials import DEV_GEOMETRY_WORKER_TOKEN, DEV_INF
 from image2mesh_common.job_client import (
     Handler,
     JobApi,
+    JobContext,
     WorkerConfig,
+    WorkError,
     process,
 )
 from image2mesh_contracts import (
     ClaimRequest,
+    CompleteBody,
     JobDispatch,
     WorkStage,
     queue_name,
 )
 from image2mesh_geometry import jobs as geometry_jobs
 from image2mesh_geometry.stl_check import read_binary_stl
-from image2mesh_inference.adapters.base import RawMesh
+from image2mesh_inference.adapters.base import AdapterFailure, GenerationRequest, RawMesh
 from image2mesh_inference.adapters.mock_cube import MockCubeAdapter
 from image2mesh_inference.jobs import make_handler
 from image2mesh_inference.registry import build_adapters
@@ -266,6 +269,13 @@ def test_mock_vertical_slice(app: FastAPI, owner: User, ready: str, redis: Redis
     state = job(owner, jid)
     assert state["status"] == "GEOMETRY_PROCESSING" and state["stage"] == "geometry"
     assert state["model_version"] == MockCubeAdapter().metadata().version
+    prov = owner.get(f"/api/v1/jobs/{jid}/result").json()["provenance"]
+    assert prov["model_id"] == "mock-cube" and prov["is_mock"] is True
+    assert prov["license_id"] == "internal-test-fixture" and prov["seed"] is not None
+    assert len(prov["input_sha256"]) == 1 and prov["raw_faces"] == 12
+    assert prov["vram_peak_gb"] is None and prov["checkpoint_sha256"] is None  # nothing invented
+    raw_sha = _sql(ready, "SELECT sha256 FROM assets WHERE job_id = %s AND kind = 'raw_mesh'", jid)
+    assert raw_sha == [(prov["raw_mesh_sha256"],)]
 
     assert run_geometry(app, redis) == "completed"
     done = job(owner, jid)
@@ -547,3 +557,76 @@ def test_job_events_are_append_only(app: FastAPI, owner: User, ready: str) -> No
         _sql(ready, "UPDATE job_events SET code = 'X' WHERE job_id = %s", jid)
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         _sql(ready, "DELETE FROM job_events WHERE job_id = %s", jid)
+
+
+def _tampering(field: str, value: object) -> Handler:
+    inner = make_handler(build_adapters("development", ["mock-cube"]))
+
+    def handle(ctx: JobContext) -> CompleteBody:
+        body = inner(ctx)
+        assert body.provenance is not None
+        return body.model_copy(
+            update={"provenance": body.provenance.model_copy(update={field: value})}
+        )
+
+    return handle
+
+
+@pytest.mark.parametrize(
+    ("field", "value"), [("input_sha256", ("f" * 64,)), ("raw_mesh_sha256", "e" * 64)]
+)
+def test_provenance_must_match_inputs_and_output(
+    app: FastAPI, owner: User, ready: str, redis: Redis, field: str, value: object
+) -> None:
+    jid = submit(owner, confirmed_project(owner)).json()["id"]
+    assert run_inference(app, redis, _tampering(field, value)) == "completed"
+    state = job(owner, jid)
+    assert state["status"] == "FAILED" and state["error"]["code"] == "PROVENANCE_MISMATCH"
+    assert owner.get(f"/api/v1/jobs/{jid}/result").json()["provenance"] is None
+
+
+class GpuOomAdapter(MockCubeAdapter):
+    def generate(self, request: GenerationRequest) -> object:
+        raise AdapterFailure("GPU_OUT_OF_MEMORY", "The GPU ran out of memory.", retryable=False)
+
+
+def test_gpu_out_of_memory_fails_without_burning_retries(
+    app: FastAPI, owner: User, ready: str, redis: Redis
+) -> None:
+    jid = submit(owner, confirmed_project(owner)).json()["id"]
+    assert run_inference(app, redis, make_handler({"mock-cube": GpuOomAdapter()})) == (
+        "failed:GPU_OUT_OF_MEMORY"
+    )
+    state = job(owner, jid)
+    assert state["status"] == "FAILED" and state["error"]["code"] == "GPU_OUT_OF_MEMORY"
+    assert state["dead_lettered"] is False and state["can_retry"] is True
+    assert _sql(ready, "SELECT count(*) FROM assets WHERE job_id = %s", jid) == [(0,)]
+
+
+def test_failed_geometry_stage_reuses_the_raw_inference_output(
+    app: FastAPI, owner: User, ready: str, redis: Redis
+) -> None:
+    jid = submit(owner, confirmed_project(owner)).json()["id"]
+    assert run_inference(app, redis) == "completed"
+    raw_before = _sql(
+        ready, "SELECT id, sha256 FROM assets WHERE job_id = %s AND kind = 'raw_mesh'", jid
+    )
+
+    def crash(ctx: JobContext) -> CompleteBody:
+        raise WorkError("GEOMETRY_CRASHED", "Geometry worker failed.", retryable=True)
+
+    dispatch = _pop(redis, WorkStage.GEOMETRY)
+    assert process(geometry_api(app), dispatch, GEOMETRY, crash) == "failed:GEOMETRY_CRASHED"
+    assert job(owner, jid)["status"] == "GEOMETRY_PROCESSING"  # retried in the same stage
+    assert redis.llen(queue_name(WorkStage.INFERENCE, "mock-cube")) == 0  # no new inference
+
+    assert _sweep(app).redispatched == 1  # the retry is due now (zero backoff in tests)
+    assert redis.llen(queue_name(WorkStage.INFERENCE, "mock-cube")) == 0
+    assert run_geometry(app, redis) == "completed"
+    done = job(owner, jid)
+    assert done["status"] == "SUCCEEDED"
+    assert [e["to_status"] for e in done["events"]].count("INFERENCE_RUNNING") == 1
+    raw_after = _sql(
+        ready, "SELECT id, sha256 FROM assets WHERE job_id = %s AND kind = 'raw_mesh'", jid
+    )
+    assert raw_after == raw_before

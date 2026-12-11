@@ -109,7 +109,7 @@ def test_sync_registers_catalogue_disabled_and_is_idempotent(synced: str) -> Non
     trellis = _engine_row(synced, "trellis-image-large")
     assert trellis["commercial_eligibility"] == "pending_legal"
     assert trellis["capability_status"] == "experimental"
-    assert trellis["implemented"] is False and trellis["min_vram_gb"] == 16
+    assert trellis["implemented"] is True and trellis["min_vram_gb"] == 16
     assert trellis["est_runtime_min_s"] is None  # never invented
     assert trellis["benchmark_version"] is None and trellis["benchmark_scores"] == {}
     registered = [a for a, _, _ in _audit(synced, "engine.")]
@@ -233,8 +233,8 @@ def test_enabling_an_unready_engine_lists_what_is_missing(admin: User, synced: s
     )
     assert r.status_code == 409 and error_code(r) == "ENGINE_NOT_ENABLEABLE"
     message = r.json()["error"]["message"]
+    assert "NOT_IMPLEMENTED" not in message  # Phase 5: the adapter exists
     for blocker in (
-        "NOT_IMPLEMENTED",
         "CAPABILITY_NOT_VERIFIED",
         "LICENSE_NOT_APPROVED",
         "BENCHMARK_MISSING",
@@ -412,7 +412,7 @@ def test_preview_end_to_end(app: FastAPI, owner: User, admin: User, synced: str)
     )
     assert d["ranked"][0]["benchmark_score"] is None
     assert d["ranked"][0]["queue_age_seconds"] is None
-    assert d["hidden_exclusions"] == 1  # trellis: unapproved and not implemented
+    assert d["hidden_exclusions"] == 1  # trellis: disabled and not yet approved
 
 
 def test_admin_sees_every_exclusion_reason(app: FastAPI, admin: User, synced: str) -> None:
@@ -420,8 +420,8 @@ def test_admin_sees_every_exclusion_reason(app: FastAPI, admin: User, synced: st
     d = _preview(admin, pid)
     assert d["hidden_exclusions"] == 0
     trellis = next(e for e in d["excluded"] if e["model_id"] == "trellis-image-large")
+    assert "NOT_IMPLEMENTED" not in _codes(trellis["reasons"])
     assert {
-        "NOT_IMPLEMENTED",
         "DISABLED",
         "LICENSE_NOT_APPROVED",
         "CAPABILITY_NOT_VERIFIED",

@@ -52,7 +52,7 @@ from image2mesh_contracts.jobs import (
 from image2mesh_contracts.profiles import ANY_CATEGORY, Purpose, Structure
 from image2mesh_contracts.worker import WorkerHeartbeat, WorkerKind
 
-CONTRACTS_VERSION = "0.4.0"
+CONTRACTS_VERSION = "0.5.0"
 
 __all__ = [
     "ANY_CATEGORY",

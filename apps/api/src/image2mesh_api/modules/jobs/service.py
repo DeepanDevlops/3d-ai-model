@@ -727,9 +727,17 @@ def _complete_inference(
     worker: str | None,
 ) -> None:
     prov = body.provenance
-    if prov is None or assets.job_artifact(db, job.id, "raw_mesh") is None:
+    raw = assets.job_artifact(db, job.id, "raw_mesh")
+    if prov is None or raw is None:
         raise AppError(422, "INCOMPLETE_RESULT", "Upload raw_mesh and send provenance first.")
-    if prov.model_id != job.model_id or prov.is_mock != job.is_mock:
+    expected_inputs = tuple(str(i["sha256"]) for i in job.inputs)
+    mismatch = (
+        prov.model_id != job.model_id
+        or prov.is_mock != job.is_mock
+        or (prov.input_sha256 and tuple(prov.input_sha256) != expected_inputs)
+        or (prov.raw_mesh_sha256 and prov.raw_mesh_sha256 != raw.sha256)
+    )
+    if mismatch:
         attempt_failed(
             db,
             job,
@@ -737,11 +745,12 @@ def _complete_inference(
             now,
             code="PROVENANCE_MISMATCH",
             retryable=False,
-            message="The worker reported a different engine than the one routed.",
+            message="The worker's report does not match the routed engine, inputs or output.",
             worker_id=worker,
         )
         return
     job.model_version = prov.model_version
+    job.provenance = prov.model_dump(mode="json")
     _release(job)
     job.stage = WorkStage.GEOMETRY.value
     job.stage_attempts = 0

@@ -1650,6 +1650,19 @@
             ],
             "title": "Print Stl Url"
           },
+          "provenance": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What really ran: revisions, checkpoint hash, licence, seed, runtime, VRAM peak, input and raw-output hashes. Values the worker could not measure are null.",
+            "title": "Provenance"
+          },
           "report": {
             "anyOf": [
               {
@@ -1675,6 +1688,7 @@
           "is_mock",
           "model_id",
           "model_version",
+          "provenance",
           "notes"
         ],
         "title": "JobResultOut",
@@ -2054,9 +2068,64 @@
         "additionalProperties": false,
         "description": "What actually produced the raw mesh (ENG-07). Copied from the adapter, never guessed.",
         "properties": {
+          "checkpoint_revision": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkpoint Revision"
+          },
+          "checkpoint_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkpoint Sha256"
+          },
+          "code_revision": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code Revision"
+          },
+          "input_sha256": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Input Sha256",
+            "type": "array"
+          },
           "is_mock": {
             "title": "Is Mock",
             "type": "boolean"
+          },
+          "license_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "License Id"
           },
           "model_id": {
             "title": "Model Id",
@@ -2065,6 +2134,77 @@
           "model_version": {
             "title": "Model Version",
             "type": "string"
+          },
+          "raw_faces": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Faces"
+          },
+          "raw_mesh_sha256": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{64}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Mesh Sha256"
+          },
+          "raw_vertices": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raw Vertices"
+          },
+          "runtime_seconds": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runtime Seconds"
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          },
+          "vram_peak_gb": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vram Peak Gb"
           },
           "worker_version": {
             "title": "Worker Version",

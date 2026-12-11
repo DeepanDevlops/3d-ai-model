@@ -64,14 +64,14 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | IN-06 | 3 | input_qa | UNKNOWN when no classifier | **Done (P3)**: `SubjectAnalyzer` interface; no classifier installed → `UNKNOWN` with no confidence (tested). |
 | IN-07 | 3, 4 | input_qa, routing | NEED_MORE_INPUT path | **Partial (P3)**: blocking findings and confirmation state exist before any job; Phase 4 must refuse jobs on unconfirmed inputs. |
 | IN-08 | 3 | input_qa | blocking errors cannot be overridden | **Done (P3)**: only advisory findings can be acknowledged; blocking ones are refused (tested, plus a mutation check). |
-| ENG-01 | 1 (interface), 5 | W-inf | contract tests | **Partial (P1)**: adapter Protocol + mock implementation tested. First real adapter in Phase 5. |
+| ENG-01 | 1 (interface), 5 | W-inf | contract tests | **Partial (P5)**: TRELLIS adapter implemented behind the contract (validate, estimate, generate, normalize, metadata) and tested with a fake runtime; not yet run on a GPU. |
 | ENG-02 | 4 | engine_registry | schema tests | **Done (P4)**: `engines` table with all PB registry fields (plus structures, accepted view roles, in_catalog, revision), DB CHECK constraints, catalogue sync (tested). |
 | ENG-03 | 4 | routing | table-driven router tests | **Done (P4)**: table-driven router tests across all purposes × structures, view counts, poor quality, unknown category, no GPU, licence-blocked, disabled, mock-in-production (`test_routing_policy.py`, 71 tests). |
 | ENG-04 | 4 | routing | disabled/unapproved never chosen | **Done (P4)**: randomised invariant sweep (3,000 registry states) plus DB constraints and service checks: disabled, unapproved, unverified, unimplemented or retired engines are never chosen or enabled. |
 | ENG-05 | 4, 10 | routing, web | manual choice validated server-side | **Partial (P4)**: `preferred_model_id` only reorders eligible engines; an ineligible choice is explained, never honoured (tested). Web manual choice UI in Phase 10. |
 | ENG-06 | 4, 11 | admin, engine_registry | audit and deprecation tests | **Partial (P4)**: every admin edit audited with actor and old/new values; catalogue changes disable and audit; retired engines audited. Deprecation workflow beyond retirement in 11. |
-| ENG-07 | 5 | W-inf | metadata completeness | Planned |
-| ENG-08 | 5 | W-inf, infra | no weights in repo (CI check) | Planned |
+| ENG-07 | 5 | W-inf | metadata completeness | **Partial (P5)**: provenance (code/checkpoint revision, checkpoint hash, licence, seed, runtime, VRAM peak, input and raw-output hashes) reported, cross-checked by the API and stored on the job (tested). Real values pending the GPU run. |
+| ENG-08 | 5 | W-inf, infra | no weights in repo (CI check) | **Partial (P5)**: weights fetched at runtime from the pinned HF revision; repository hygiene check in verify.sh. |
 | PUR-01 | 4B, 7, 9 | W-geo, exports | print profile tests | Planned |
 | PUR-02 | 9+ | W-geo | — | Planned (not MVP) |
 | PUR-03 | 9+ | W-geo | — | Planned (not MVP) |
@@ -151,7 +151,7 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | OPS-08 | 12 | infra | — | Documented |
 | BEN-01 | 5 | tests/benchmark | dataset manifest with rights | Planned |
 | BEN-02 | 5, 6, 7 | tests/benchmark | — | Planned |
-| BEN-03 | 5 | tests/benchmark | — | Planned |
+| BEN-03 | 5 | tests/benchmark | — | **Partial (P5)**: fixed-input repeat benchmark (`image2mesh_inference.benchmark`) tested on the mock; GPU run pending. |
 | BEN-04 | 5, 11 | — | — | Planned |
 | DOC-01 | 0+ | docs | `scripts/verify_phase0.sh` | **Done** (Phase 0 set) |
 | DOC-02 | each | docs | phase report review | Planned |

@@ -251,6 +251,7 @@ def job_result(
         is_mock=job.is_mock,
         model_id=job.model_id,
         model_version=job.model_version,
+        provenance=job.provenance,
         notes=notes,
     )
 

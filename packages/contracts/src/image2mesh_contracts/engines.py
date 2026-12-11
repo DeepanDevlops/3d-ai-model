@@ -95,12 +95,21 @@ MOCK_CUBE = EngineSpec(
     ),
 )
 
-# ADR-0011. Facts as stated by the vendor (docs/AI_ENGINE_REGISTRY.md), not our measurements:
-# no adapter yet (Phase 5), so capability is experimental and the licence review is pending.
+# ADR-0011, D-54. Pinned sources for the TRELLIS adapter (Phase 5). The GPU environment
+# checks out exactly these revisions; a change here is a reviewed code change that disables
+# the engine until it is re-approved.
+TRELLIS_CODE_REPO = "https://github.com/microsoft/TRELLIS.git"
+TRELLIS_CODE_REVISION = "193e0502b5cb3eb5997ec457d5340e95d09b158e"  # main, 2026-10-27
+TRELLIS_CHECKPOINT_REPO = "microsoft/TRELLIS-image-large"
+TRELLIS_CHECKPOINT_REVISION = "25e0d31ffbebe4b5a97464dd851910efc3002d96"  # HF, 2024-12-06
+
+# Geometry-only integration (D-54): the adapter asks TRELLIS for its mesh output only and
+# never loads the GLB/texture or Gaussian rendering code, whose dependencies (nvdiffrast,
+# diffoctreerast, diff-gaussian-rasterization) are licensed for non-commercial use only.
 TRELLIS_IMAGE_LARGE = EngineSpec(
     metadata=AdapterMetadata(
         model_id="trellis-image-large",
-        version="unpinned",
+        version=TRELLIS_CHECKPOINT_REVISION[:12],
         is_mock=False,
         input_modes=(InputMode.SINGLE_IMAGE,),
         max_views=1,
@@ -108,16 +117,19 @@ TRELLIS_IMAGE_LARGE = EngineSpec(
         license_id="MIT",
         commercial_eligibility=CommercialEligibility.PENDING_LEGAL,
         min_vram_gb=16,
-        output_types=("mesh", "glb", "gaussians", "radiance_field"),
+        output_types=("mesh",),
         known_limitations=(
-            "Not integrated yet (Phase 5). Repository revision and checkpoint hash not pinned.",
-            "Submodule and dependency licences (diffoctreerast, FlexiCubes, nvdiffrast, kaolin) "
-            "not yet reviewed.",
+            "Not yet run on a GPU by this project: VRAM, runtime and quality are unmeasured.",
+            "Mesh output only. TRELLIS's GLB/texture export and Gaussian rendering are not used "
+            "because their dependencies forbid commercial use.",
+            "Commercial use pending: the FlexiCubes fork, rembg's u2net weights and DINOv2 "
+            "(fetched at runtime) still need licence confirmation.",
+            "Hidden sides are invented by the model; geometry is not a measurement.",
             "Multi-image mode is a tuning-free experiment and is not registered as multi-view.",
         ),
     ),
     adapter="trellis_image",
-    implemented=False,
+    implemented=True,
     defaults=EngineDefaults(
         purposes=(Purpose.PRINT_3D,), structures=(Structure.SINGLE_MESH,), categories=("any",)
     ),

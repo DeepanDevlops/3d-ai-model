@@ -1,5 +1,15 @@
 # Changelog
 
+## [Phase 5, in progress] — 2026-12-11
+### Added
+- TRELLIS-image-large adapter, geometry only (D-54): `adapters/trellis.py` (pure Python, fake-runtime tested) and `adapters/trellis_runtime.py` (GPU host only: pinned code commit, pinned HF revision, checkpoint hash, licence guard against nvdiffrast, diffoctreerast and diff-gaussian-rasterization).
+- Failure codes `GPU_OUT_OF_MEMORY`, `GPU_UNAVAILABLE`, `RAW_OUTPUT_INVALID`; fixed per-job seed so retries reproduce.
+- Contracts 0.5.0: `ProvenanceBody` gains licence, revisions, checkpoint hash, seed, runtime, VRAM peak, input and raw-output hashes. The API cross-checks inputs and raw-output hash (`PROVENANCE_MISMATCH`) and stores provenance on the job (migration `0005`); `GET /jobs/{id}/result` returns it.
+- GPU spike kit `workers/inference/gpu/` (setup script, README) and `python -m image2mesh_inference.benchmark`.
+- `docs/MODEL_EVALUATION.md` (licence review; measurements pending).
+### Changed
+- `trellis-image-large` is now `implemented=true`, `output_types=("mesh",)`, version = pinned checkpoint revision. It stays disabled, `experimental` and `pending_legal`.
+
 ## [Phase 4B] — 2026-12-11
 ### Added
 - Contracts 0.4.0 (`jobs.py`): `JobStatus`, `WorkStage`, `JobDispatch` and `queue_name`, the internal API bodies (`ClaimRequest`, `Claim`, `LeaseBody`, `ProgressBody`, `CompleteBody`, `FailBody`, `ProvenanceBody`), `QualityCheck` and `QualityReport`; six new JSON Schemas.

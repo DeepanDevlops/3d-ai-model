@@ -8,7 +8,7 @@ single-image model given several views returns a rejection, never a silent pick.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from image2mesh_contracts import AdapterMetadata
 
@@ -68,3 +68,30 @@ class ReconstructionAdapter(Protocol):
     def estimate_resources(self, request: GenerationRequest) -> ResourceEstimate: ...
     def generate(self, request: GenerationRequest) -> object: ...
     def normalize_output(self, raw: object) -> RawMesh: ...
+
+
+class AdapterFailure(RuntimeError):  # noqa: N818 - a reported outcome, mapped to a job failure code
+    """A model run that failed in a known way. ``code`` becomes the job's failure code; the
+    message is shown to users, so it never carries stack traces or paths."""
+
+    def __init__(self, code: str, message: str, *, retryable: bool) -> None:
+        super().__init__(f"{code}: {message}")
+        self.code = code
+        self.message = message
+        self.retryable = retryable
+
+
+@dataclass(frozen=True)
+class RunInfo:
+    """What one generate() call measured. Mocks measure nothing on a GPU."""
+
+    seed: int
+    vram_peak_gb: float | None = None
+    code_revision: str | None = None
+    checkpoint_revision: str | None = None
+    checkpoint_sha256: str | None = None
+
+
+@runtime_checkable
+class ReportsRunInfo(Protocol):
+    def last_run_info(self) -> RunInfo | None: ...

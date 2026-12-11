@@ -1,7 +1,7 @@
 # Image2Mesh AI — Engineering Rules for Claude Code
 
 ## Current state
-- **Phase 4B (job orchestration and mock vertical slice) is implemented. See `docs/phase-reports/PHASE_4B_REPORT.md`.** Do not start the next phase (5, the real TRELLIS adapter) until the user explicitly approves it.
+- **Phase 5 (TRELLIS adapter) was approved 2026-12-11. The code is in; its gate (a real GPU run) is pending. See `docs/phase-reports/PHASE_5_REPORT.md`.** TRELLIS is integrated geometry-only (D-54): never install or import nvdiffrast, diffoctreerast or diff-gaussian-rasterization. Do not start Phase 6 until the user approves it.
 - The API has auth, workspaces, projects, audit, signed uploads, sandboxed image preflight, view roles, input confirmation, an engine registry with audited platform-admin edits, a route preview, and jobs: state machine, leases, retries, DLQ, sweeper, mock inference, print gate, STL + GLB preview (D-49..D-53). Minimal web UI (D-42) with a three.js viewer. No real AI model yet.
 - Job status changes only through `jobs/state.py` + `service._move` (event row in the same transaction). Workers talk to `/internal/v1/jobs/...` with a worker token and a lease token; never give them DB access.
 - Engine facts that come from adapter code live in `packages/contracts` `ENGINE_CATALOG` (one source for worker and API). `bash scripts/dev.sh migrate` syncs it; engines start disabled. Platform admins are granted only by `python -m image2mesh_api.admin_cli` (D-43).

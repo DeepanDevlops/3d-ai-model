@@ -107,6 +107,9 @@ class Job(Base):
     model_id: Mapped[str] = mapped_column(String(100))
     # What really ran, reported by the inference worker (ENG-07). Null until then.
     model_version: Mapped[str | None] = mapped_column(String(100))
+    # Full provenance of the inference run (PB Phase 5: revisions, checkpoint hash, licence,
+    # seed, runtime, VRAM peak, input and raw-output hashes), as reported and cross-checked.
+    provenance: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     is_mock: Mapped[bool] = mapped_column(Boolean)
     idempotency_key: Mapped[str] = mapped_column(String(100))
     request_hash: Mapped[str] = mapped_column(String(64))

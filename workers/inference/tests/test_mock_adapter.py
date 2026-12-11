@@ -5,6 +5,7 @@ import pytest
 from image2mesh_contracts import AdapterMetadata, catalog_by_id
 from image2mesh_inference.adapters.base import GenerationRequest, InputImage, RawMesh
 from image2mesh_inference.adapters.mock_cube import MockCubeAdapter
+from image2mesh_inference.adapters.trellis import RuntimeResult, TrellisImageAdapter
 from image2mesh_inference.registry import (
     _FACTORIES,
     InsufficientVramError,
@@ -13,6 +14,14 @@ from image2mesh_inference.registry import (
     build_adapters,
     check_vram,
 )
+
+
+class _NoRuntime:
+    code_revision = checkpoint_revision = "none"
+    checkpoint_sha256: str | None = None
+
+    def run(self, image_path: str, seed: int) -> RuntimeResult:
+        raise AssertionError("not called")
 
 
 def _img(role: str = "front") -> InputImage:
@@ -74,7 +83,7 @@ def test_registry_refuses_mock_in_production() -> None:
 
 def test_registry_rejects_unknown_adapter() -> None:
     with pytest.raises(UnknownAdapterError):
-        build_adapters("development", ["trellis-image-large"])
+        build_adapters("development", ["no-such-model"])
 
 
 def test_worker_adapters_match_the_shared_engine_catalogue() -> None:
@@ -84,7 +93,13 @@ def test_worker_adapters_match_the_shared_engine_catalogue() -> None:
     for model_id, factory in _FACTORIES.items():
         assert model_id in catalog, model_id
         assert catalog[model_id].implemented
-        assert factory().metadata() == catalog[model_id].metadata
+        # TRELLIS needs a GPU runtime to construct; its metadata does not depend on it.
+        adapter = (
+            TrellisImageAdapter(_NoRuntime())
+            if model_id == TrellisImageAdapter.MODEL_ID
+            else factory()
+        )
+        assert adapter.metadata() == catalog[model_id].metadata
     implemented = {mid for mid, spec in catalog.items() if spec.implemented}
     assert implemented == set(_FACTORIES)
 
