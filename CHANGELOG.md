@@ -6,6 +6,7 @@
 - Failure codes `GPU_OUT_OF_MEMORY`, `GPU_UNAVAILABLE`, `RAW_OUTPUT_INVALID`; fixed per-job seed so retries reproduce.
 - Contracts 0.5.0: `ProvenanceBody` gains licence, revisions, checkpoint hash, seed, runtime, VRAM peak, input and raw-output hashes. The API cross-checks inputs and raw-output hash (`PROVENANCE_MISMATCH`) and stores provenance on the job (migration `0005`); `GET /jobs/{id}/result` returns it.
 - GPU spike kit `workers/inference/gpu/` (setup script, README) and `python -m image2mesh_inference.benchmark`.
+- Free-GPU development preview: `trellis_colab.ipynb` (Colab T4) and `preview.py` (raw and print-ready mesh side by side in `viewer.html`). The web app's 3D viewer has now been checked in a real browser.
 - `docs/MODEL_EVALUATION.md` (licence review; measurements pending).
 ### Changed
 - `trellis-image-large` is now `implemented=true`, `output_types=("mesh",)`, version = pinned checkpoint revision. It stays disabled, `experimental` and `pending_legal`.

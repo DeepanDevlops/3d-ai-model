@@ -40,7 +40,7 @@ pip install pillow tqdm easydict scipy ninja rembg onnxruntime trimesh open3d tr
   "git+https://github.com/EasternJournalist/utils3d.git@9a4eb15e4021b67b12c460c7057d642626897ec8"
 # Image2Mesh packages (contracts, common, inference worker).
 pip install -e "$APP_ROOT/packages/contracts" -e "$APP_ROOT/packages/common" \
-  -e "$APP_ROOT/workers/inference"
+  -e "$APP_ROOT/workers/inference" -e "$APP_ROOT/workers/geometry"
 
 pip freeze > "$WORK/pip-freeze.txt"
 python - <<'PY'

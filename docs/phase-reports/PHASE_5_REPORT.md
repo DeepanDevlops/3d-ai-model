@@ -59,6 +59,12 @@ Before Phase 5: 349 unit, 209 integration, 28 web. Now: 366 unit, 213 integratio
 
 **This regression run does not cover TRELLIS itself:** no test loads torch or the real model.
 
+## Added after the report: free-GPU preview (2026-12-11)
+- `workers/inference/gpu/trellis_colab.ipynb`: free Colab T4 notebook for manual runs. Setup, photo upload, TRELLIS, print checks, an interactive 3D preview, and a results download.
+- `workers/inference/gpu/preview.py`: one image → raw OBJ + print pipeline → `viewer.html`, a page showing the raw and print-ready meshes side by side. It loads three.js 0.187.0 from the jsDelivr CDN, the same version as the web app. Checked with the mock in a browser: both meshes loaded and rendered.
+- The web app's job panel viewer was checked in a browser for the first time. With the local stack running and a mock job finished, the GLB loaded and rendered on the grid, and the console showed no errors. This closes that Phase 4B limitation.
+- **The notebook has not been run on Colab yet.** Colab's Python version may not match the pinned torch 2.4.0 / xformers / spconv wheels; if setup fails, the error text is what we need.
+
 ## What closes the gate
 1. Run `workers/inference/gpu/README.md` on a Linux NVIDIA GPU with ≥ 16 GB (free notebook for a manual benchmark, or a paid GPU you approve).
 2. Bring back `trellis-bench.json`, `pip-freeze.txt` and the `nvidia-smi` line; fill in `MODEL_EVALUATION.md`; pin the resolved versions.

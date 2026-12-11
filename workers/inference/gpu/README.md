@@ -11,7 +11,15 @@ This folder is for a **manually started** run on a Linux NVIDIA GPU with at leas
 - Free notebooks (Colab, Kaggle) only for these **manual benchmark runs**. Their terms do not allow a connected app worker (docs/DEPLOYMENT.md). Free GPUs may have less than 16 GB (a T4 has 16 GB, the minimum); if so, record the failure honestly.
 - A paid GPU needs your approval first.
 
-## Steps
+## Easiest: the Colab notebook (free T4 GPU) with a 3D preview
+1. Open https://colab.research.google.com → *File → Upload notebook* → `workers/inference/gpu/trellis_colab.ipynb` (or open it from GitHub in Colab).
+2. *Runtime → Change runtime type → T4 GPU*.
+3. Run the cells in order. They set up TRELLIS (geometry only), ask you to upload one photo, run it through the model and our print checks, and show an interactive 3D preview: the raw model output next to the print-ready mesh.
+4. The last cell downloads a zip with `raw.obj`, `print.stl` (only if the print checks passed), `report.json` and `viewer.html`. Open `viewer.html` in any browser to see the preview again.
+
+`preview.py` does the same on any machine; with `--adapter mock-cube` it runs without a GPU.
+
+## Steps (any Linux GPU shell)
 ```bash
 git clone <this repository> app && cd app
 bash workers/inference/gpu/setup_trellis.sh          # prints the export line to use next

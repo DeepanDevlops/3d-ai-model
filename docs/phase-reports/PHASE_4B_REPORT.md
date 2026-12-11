@@ -68,7 +68,7 @@ The first full run after implementation failed once: `test_migrations_integratio
 
 ## Known limits (honest)
 - The engine is the development mock: it returns a cube for any image. This proves the pipeline, not reconstruction. The UI and result notes say so.
-- The three.js viewer was type-checked, linted and built, and the GLB it loads is valid, but nobody has looked at it rendering in a browser yet.
+- The three.js viewer was type-checked, linted and built. Checked in a real browser on 2026-12-11, after Phase 4B: the mock job's GLB rendered and the console showed no errors.
 - No usage ledger or quotas (FR-015, JOB-09: Phase 11). Wall thickness, overhangs and bed limits are not checked (D-20).
 - Worker tokens are shared per worker kind; per-worker identities or mTLS are a deployment item (Phase 11). The sweeper is a separate process; if it is not running, crashed jobs are only recovered when another worker claims them.
 - Retry, lease and limit numbers are initial values (D-51).
