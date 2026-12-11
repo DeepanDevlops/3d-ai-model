@@ -25,19 +25,18 @@ git -C "$WORK/TRELLIS" checkout --quiet "$REV"
 # FlexiCubes is a submodule (pinned by the TRELLIS commit); cube2mesh imports it.
 git -C "$WORK/TRELLIS" submodule update --init --recursive
 
-# Colab's Python often lacks ensurepip, so a plain venv fails there and can leave a
-# half-made folder behind. Reuse a venv only if its pip works; otherwise rebuild it, falling
-# back to a venv without pip plus pip's official bootstrap script.
+# TRELLIS's tested stack (torch 2.4.0 with CUDA 11.8) has no wheels for Python 3.13, which
+# is what Colab now ships (pip found none there), and TRELLIS's own setup.sh uses Python
+# 3.10. Colab's Python also often lacks ensurepip. So the venv is built with uv (free, MIT/Apache-2.0, GPU host
+# only), which fetches a standalone Python 3.10 and seeds pip. A venv is reused only if it
+# is Python 3.10 with a working pip.
 PY="$WORK/venv/bin/python"
-if ! "$PY" -m pip --version >/dev/null 2>&1; then
+if ! "$PY" -c 'import sys; raise SystemExit(sys.version_info[:2] != (3, 10))' >/dev/null 2>&1 \
+   || ! "$PY" -m pip --version >/dev/null 2>&1; then
   rm -rf "$WORK/venv"
-  if ! python3 -m venv "$WORK/venv" >/dev/null 2>&1 || ! "$PY" -m pip --version >/dev/null 2>&1; then
-    echo "venv without ensurepip: bootstrapping pip with get-pip.py"
-    rm -rf "$WORK/venv"
-    python3 -m venv --without-pip "$WORK/venv"
-    curl -fsSL https://bootstrap.pypa.io/get-pip.py -o "$WORK/get-pip.py"
-    "$PY" "$WORK/get-pip.py"
-  fi
+  python3 -m pip install --quiet uv
+  python3 -m uv --version
+  python3 -m uv venv --seed --python 3.10 "$WORK/venv"
 fi
 "$PY" -m pip --version
 PIP=("$PY" -m pip install)
