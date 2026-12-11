@@ -36,6 +36,7 @@ class WorkerIdentity:
     version: str
     started_at: datetime
     adapters: tuple[str, ...] = ()
+    gpu_vram_gb: float | None = None
 
     def heartbeat(self) -> WorkerHeartbeat:
         return WorkerHeartbeat(
@@ -45,6 +46,7 @@ class WorkerIdentity:
             started_at=self.started_at,
             sent_at=utc_now(),
             adapters=self.adapters,
+            gpu_vram_gb=self.gpu_vram_gb,
         )
 
 

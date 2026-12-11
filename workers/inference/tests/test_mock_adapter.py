@@ -1,11 +1,15 @@
 import pytest
 
+from image2mesh_contracts import AdapterMetadata, catalog_by_id
 from image2mesh_inference.adapters.base import GenerationRequest, InputImage, RawMesh
 from image2mesh_inference.adapters.mock_cube import MockCubeAdapter
 from image2mesh_inference.registry import (
+    _FACTORIES,
+    InsufficientVramError,
     MockAdapterInProductionError,
     UnknownAdapterError,
     build_adapters,
+    check_vram,
 )
 
 
@@ -69,3 +73,28 @@ def test_registry_refuses_mock_in_production() -> None:
 def test_registry_rejects_unknown_adapter() -> None:
     with pytest.raises(UnknownAdapterError):
         build_adapters("development", ["trellis-image-large"])
+
+
+def test_worker_adapters_match_the_shared_engine_catalogue() -> None:
+    """The control plane routes on ENGINE_CATALOG; every adapter here must declare exactly the
+    catalogue's facts, and the catalogue must not claim an adapter exists when it does not."""
+    catalog = catalog_by_id()
+    for model_id, factory in _FACTORIES.items():
+        assert model_id in catalog, model_id
+        assert catalog[model_id].implemented
+        assert factory().metadata() == catalog[model_id].metadata
+    implemented = {mid for mid, spec in catalog.items() if spec.implemented}
+    assert implemented == set(_FACTORIES)
+
+
+def test_worker_refuses_adapter_larger_than_its_gpu() -> None:
+    adapters = build_adapters("development", ["mock-cube"])
+    check_vram(adapters, None)  # the mock needs no GPU
+
+    class Big(MockCubeAdapter):
+        def metadata(self) -> AdapterMetadata:
+            return super().metadata().model_copy(update={"min_vram_gb": 16})
+
+    with pytest.raises(InsufficientVramError):
+        check_vram({"big": Big()}, 12)
+    check_vram({"big": Big()}, 16)

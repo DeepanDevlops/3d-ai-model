@@ -43,7 +43,8 @@ Status: Phase 2 implements authentication, workspaces, membership, invitations a
 | PATCH / DELETE | /api/v1/projects/{id}/inputs/{image_id} | Set/clear `view_role`; remove (files purged after commit) (**implemented**) | 3 |
 | POST | /api/v1/projects/{id}/inputs/confirm | `{mode: single|multi, acknowledged_warnings: [keys]}` → 204, or 409/422 (**implemented**) | 3 |
 | GET | /api/v1/assets/{asset_id}/content?expires=&signature= | Signed download of a stored file; `nosniff`, `CSP: sandbox`, originals as attachment (**implemented**) | 3 |
-| POST | /api/v1/projects/{id}/route-preview | Router explanation without starting a job | 4 |
+| GET | /api/v1/routing/profiles | Purpose and structure profiles with honest availability (`experimental` / `planned`) and allowed structures per purpose (**implemented**) | 4 |
+| POST | /api/v1/projects/{id}/routing/preview | `{purpose, structure, preferred_model_id?}` → outcome `ROUTED` / `NEED_MORE_INPUT` / `UNSUPPORTED` / `UNAVAILABLE`, primary + fallback, reasons, warnings, ranked engines, exclusions with every reason. Any member (view permission). A preview: nothing is stored or queued. Operator-only exclusions (disabled, unapproved...) are counted in `hidden_exclusions` for non-admins (**implemented**) | 4 |
 | POST | /api/v1/projects/{id}/jobs | Create job (idempotent) | 4B |
 | GET | /api/v1/jobs/{id} | Status, stage history, warnings | 4B |
 | POST | /api/v1/jobs/{id}/cancel | Cooperative cancel | 4B |
@@ -51,13 +52,14 @@ Status: Phase 2 implements authentication, workspaces, membership, invitations a
 | GET | /api/v1/jobs/{id}/result | Result metadata and quality report | 4B |
 | GET/PATCH | /api/v1/scenes/{id} | Assembly read/revise | 8 |
 | POST | /api/v1/assets/{id}/download-url | Short-lived signed URL for generated assets (input images already get signed links in `GET /inputs`) | 4B |
-| GET/PATCH | /api/v1/admin/models… | Registry admin (audited) | 4 |
+| GET | /api/v1/admin/engines, /api/v1/admin/engines/{model_id} | Engine registry rows. **Platform admins only** (D-43): signed-in non-admins get 403 before any lookup (**implemented**) | 4 |
+| PATCH | /api/v1/admin/engines/{model_id} | Edit admin-owned fields with `revision` (optimistic lock): enabled, commercial eligibility, capability status, purposes, structures, categories, VRAM, measured runtime, minimum input resolution, benchmark version + scores, limitations. Code-owned facts (input modes, max views, outputs, licence id) are refused. Enabling checks the onboarding rules. Audited with old and new values (**implemented**) | 4 |
 | GET/POST | /api/v1/admin/jobs… | Inspect, retry, dead-letter | 4B/11 |
 
 ## Internal worker API
 Workers report through `/internal/v1/jobs/{id}/…` (heartbeat, stage-start, stage-result, fail). These endpoints are authenticated with a per-worker service credential and are not exposed publicly. The exact auth scheme is an ADR in Phase 4B.
 
-## Error codes (Phases 2–3)
+## Error codes (Phases 2–4)
 | Code | HTTP | Meaning |
 |---|---|---|
 | UNAUTHENTICATED | 401 | No valid session |
@@ -84,3 +86,10 @@ Workers report through `/internal/v1/jobs/{id}/…` (heartbeat, stage-start, sta
 | IMAGING_BUSY | 503 | All sandbox slots busy for longer than the timeout |
 | INPUTS_BLOCKED / WARNINGS_NOT_ACKNOWLEDGED | 409 | Confirmation refused: blocking findings remain / advisory findings not acknowledged |
 | BLOCKING_ISSUE_NOT_OVERRIDABLE / UNKNOWN_ACKNOWLEDGEMENT | 422 | Tried to acknowledge a blocking finding / a key that no longer applies |
+| ADMIN_REQUIRED | 403 | Platform admin route; the caller is signed in but not a platform admin |
+| ENGINE_REVISION_CONFLICT | 409 | Engine changed since it was read; reload and re-apply |
+| ENGINE_NOT_ENABLEABLE | 409 | Enabling (or keeping enabled) an engine that fails the onboarding rules; the message lists them (`NOT_IN_CATALOG`, `NOT_IMPLEMENTED`, `CAPABILITY_NOT_VERIFIED`, `LICENSE_NOT_APPROVED`, `BENCHMARK_MISSING`, `MOCK_IN_PRODUCTION`) |
+| ELIGIBILITY_INVALID | 422 | Mocks are always `not_applicable`; real engines never are |
+| BENCHMARK_VERSION_REQUIRED | 422 | Benchmark scores sent without a benchmark version |
+
+Routing outcomes are not errors: the preview always answers 200 with an `outcome` and reason codes (see `AI_ENGINE_REGISTRY.md`, "Routing rules").

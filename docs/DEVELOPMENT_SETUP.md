@@ -39,6 +39,8 @@ bash scripts/dev.sh web
 ```
 - Web: http://127.0.0.1:3000 shows live system status read from the API, with links to sign in and to projects. Verification emails are written to `.devmail/`; open the link in the `.eml` file. Uploaded files go to `.storage/` (git-ignored).
 - Clean up expired uploads and retry pending file deletions: `bash scripts/dev.sh cleanup`.
+- `migrate` also syncs the engine catalogue into the registry (all engines start **disabled**). To try routing locally, make your account a platform admin and enable the development mock:
+  `.venv/bin/python -m image2mesh_api.admin_cli grant you@example.com` (with `.env` loaded), then `PATCH /api/v1/admin/engines/mock-cube` with `{"revision": 1, "enabled": true}` in `/api/docs`. The project page's "Check route" then picks `mock-cube` while the inference worker runs.
 - API: http://127.0.0.1:8000/api/v1/health/ready, with interactive docs at http://127.0.0.1:8000/api/docs (disabled when `APP_ENV=production`).
 - Accounts: register at `POST /api/v1/auth/register`. The verification email lands in `.devmail/` as an `.eml` file; POST its token to `/api/v1/auth/verify-email`, then log in. The interactive docs at `/api/docs` are the easiest client until the web screens exist (D-34).
 - Each service starts and stops on its own. Readiness reports a worker as `degraded` until its heartbeat arrives (within about 5 s).

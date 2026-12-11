@@ -15,7 +15,7 @@ from redis import Redis
 
 from image2mesh_api.config import Settings
 from image2mesh_api.main import create_app
-from image2mesh_contracts import WorkerKind
+from image2mesh_contracts import WorkerHeartbeat, WorkerKind
 
 from .apiclient import MemoryMailer
 
@@ -25,6 +25,7 @@ class FakeProbes:
     db_ok: bool = True
     redis_ok: bool = True
     alive: set[WorkerKind] = field(default_factory=set)
+    workers: list[WorkerHeartbeat] = field(default_factory=list)
 
     def check_database(self) -> None:
         if not self.db_ok:
@@ -36,6 +37,11 @@ class FakeProbes:
 
     def worker_kinds_alive(self) -> set[WorkerKind]:
         return self.alive
+
+    def inference_workers(self) -> list[WorkerHeartbeat]:
+        if not self.redis_ok:
+            raise ConnectionError("redis down")
+        return self.workers
 
 
 def make_settings(**overrides: object) -> Settings:

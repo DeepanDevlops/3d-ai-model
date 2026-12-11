@@ -22,10 +22,12 @@ from image2mesh_api.health import DependencyProbes, LiveProbes
 from image2mesh_api.mail import Mailer, build_mailer
 from image2mesh_api.middleware import request_context
 from image2mesh_api.modules.assets.router import router as storage_router
+from image2mesh_api.modules.engine_registry.router import router as admin_engines_router
 from image2mesh_api.modules.identity.router import router as auth_router
 from image2mesh_api.modules.input_qa.preflight import Preflight, SandboxConfig
 from image2mesh_api.modules.input_qa.router import router as inputs_router
 from image2mesh_api.modules.projects.router import router as projects_router
+from image2mesh_api.modules.routing.router import router as routing_router
 from image2mesh_api.modules.workspaces.router import invitations_router
 from image2mesh_api.modules.workspaces.router import router as workspaces_router
 from image2mesh_api.ratelimit import RateLimiter, RedisRateLimiter
@@ -110,4 +112,6 @@ def create_app(
     app.include_router(projects_router)
     app.include_router(inputs_router)
     app.include_router(storage_router)
+    app.include_router(routing_router)
+    app.include_router(admin_engines_router)
     return app

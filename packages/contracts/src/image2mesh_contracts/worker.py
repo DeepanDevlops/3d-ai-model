@@ -25,6 +25,8 @@ class WorkerHeartbeat(BaseModel):
     started_at: datetime
     sent_at: datetime
     adapters: tuple[str, ...] = ()  # model_ids the worker can serve (inference only)
+    # GPU memory the worker can give one job, as configured on the worker. None = CPU only.
+    gpu_vram_gb: float | None = Field(default=None, ge=0)
 
 
 def heartbeat_key(kind: WorkerKind, worker_id: str) -> str:

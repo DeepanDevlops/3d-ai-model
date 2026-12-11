@@ -131,6 +131,12 @@ ATTACKS: list[Attack] = [
     Attack("PATCH", "/api/v1/projects/{project_id}/inputs/{image_id}", {"view_role": "back"}),
     Attack("DELETE", "/api/v1/projects/{project_id}/inputs/{image_id}"),
     Attack("POST", "/api/v1/projects/{project_id}/inputs/confirm", {"mode": "single"}),
+    # Phase 4: routing preview
+    Attack(
+        "POST",
+        "/api/v1/projects/{project_id}/routing/preview",
+        {"purpose": "3D_PRINT", "structure": "SINGLE_MESH"},
+    ),
 ]
 
 # Capability URLs: the HMAC signature is the credential (no session). Tested below for
@@ -178,6 +184,7 @@ def _random_ids() -> dict[str, str]:
             "session_id",
             "image_id",
             "upload_id",
+            "model_id",
         )
     }
 
@@ -291,6 +298,15 @@ SELF_ONLY = {
     ("GET", "/api/v1/workspaces"),
     ("POST", "/api/v1/workspaces"),
     ("POST", "/api/v1/invitations/accept"),
+    ("GET", "/api/v1/routing/profiles"),  # global catalogue of profiles, no tenant data
+}
+# Platform-admin routes (D-43). Engines are global, not tenant data: a signed-in non-admin
+# gets 403 before any lookup, identical for real and made-up engine ids (tested in
+# test_engine_registry_integration.py), and an anonymous caller gets 401 (tested below).
+ADMIN_ONLY = {
+    ("GET", "/api/v1/admin/engines"),
+    ("GET", "/api/v1/admin/engines/{model_id}"),
+    ("PATCH", "/api/v1/admin/engines/{model_id}"),
 }
 
 
@@ -302,7 +318,7 @@ def _routes(app: FastAPI) -> set[tuple[str, str]]:
 
 def test_every_route_is_classified(app: FastAPI) -> None:
     covered = {(a.method, a.path) for a in ATTACKS}
-    unclassified = _routes(app) - PUBLIC - SELF_ONLY - SIGNED - covered
+    unclassified = _routes(app) - PUBLIC - SELF_ONLY - SIGNED - ADMIN_ONLY - covered
     assert not unclassified, (
         f"add these routes to the tenant isolation suite: {sorted(unclassified)}"
     )
@@ -314,6 +330,13 @@ def test_every_non_public_route_requires_a_session(app: FastAPI) -> None:
     for method, path in sorted(_routes(app) - PUBLIC - SIGNED):
         r = anonymous.request(method, _fill(path, ids), json={})
         assert r.status_code == 401, (method, path, r.status_code)
+
+
+def test_admin_routes_refuse_the_attacker(world: tuple[User, Victim]) -> None:
+    attacker, _ = world
+    for method, path in sorted(ADMIN_ONLY):
+        r = attacker.client.request(method, path.format(model_id="mock-cube"), json={})
+        assert r.status_code == 403, (method, path, r.text)
 
 
 def test_signed_routes_reject_unsigned_or_forged_requests_uniformly(

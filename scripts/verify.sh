@@ -80,6 +80,8 @@ smoke() (
   export APP_ENV=development LOG_LEVEL=WARNING DATABASE_URL=$SMOKE_DB_URL REDIS_URL=$SMOKE_REDIS_URL MAIL_DIR=$logdir/mail STORAGE_DIR=$logdir/storage API_PUBLIC_URL=http://127.0.0.1:8765
   $PY/alembic -c apps/api/alembic.ini upgrade head >"$logdir/migrate.log" 2>&1 || { echo "migration failed"; cat "$logdir/migrate.log"; return 1; }
   echo "migrated empty smoke database to head"
+  $PY/python -m image2mesh_api.maintenance sync-engines >"$logdir/sync.log" 2>&1 || { echo "engine sync failed"; cat "$logdir/sync.log"; return 1; }
+  echo "engine catalogue synced: $(tail -1 "$logdir/sync.log")"
   export HEARTBEAT_INTERVAL_SECONDS=1 HEARTBEAT_TTL_SECONDS=3 API_BASE_URL=http://127.0.0.1:8765
   $PY/uvicorn image2mesh_api.main:create_app --factory --host 127.0.0.1 --port 8765 >"$logdir/api.log" 2>&1 & pids+=($!)
   WORKER_ID=smoke-inference $PY/image2mesh-inference >"$logdir/inference.log" 2>&1 & pids+=($!)

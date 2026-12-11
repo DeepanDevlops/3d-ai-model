@@ -9,10 +9,10 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 |---|---|---|---|---|
 | POL-01 | 3, 7, 9, 10 | input_qa, exports, web | UI copy review; quality report contains uncertainty | Documented |
 | POL-02 | 3 | input_qa | enhancement keeps original; UI compare | **Partial (P3)**: enhancement not implemented and reported as `not_available` in API and UI (D-40); originals always preserved byte for byte (tested). |
-| POL-03 | 4, 5, 6 | engine_registry, routing, W-inf | router never routes multi-view to single-view adapter; adapter rejects | **Partial (P1)**: contract forces single-view adapters to `max_views=1`; mock rejects >1 view (tested). Router check in Phase 4. |
-| POL-04 | 1, 4B | W-inf, engine_registry | prod config rejects `is_mock` adapters | **Partial (P1)**: mock id/flag rules in AdapterMetadata; worker refuses mocks in production (unit + smoke tested). Control-plane registry check in Phase 4. |
+| POL-03 | 4, 5, 6 | engine_registry, routing, W-inf | router never routes multi-view to single-view adapter; adapter rejects | **Done for routing (P4)**: router never sends a multi-view request to a single-view engine and never downgrades it (`SINGLE_VIEW_ONLY`, `MULTI_VIEW_NOT_AVAILABLE`; table tests + 3,000-state invariant sweep + integration). Input modes are code-owned and not editable by admins (D-45). Adapter-side rejection since P1. |
+| POL-04 | 1, 4B | W-inf, engine_registry | prod config rejects `is_mock` adapters | **Done (P4)**: worker refuses mocks in production (P1); registry sync retires mocks in production, enabling a mock in production is refused, router excludes mocks in production, DB forbids mocks claiming approval (all tested). |
 | POL-05 | 4B, 10 | jobs, web | progress derived from stages only | Planned |
-| POL-06 | 4, 10 | engine_registry, web | capability_status rendered; unsupported hidden or labelled | Planned |
+| POL-06 | 4, 10 | engine_registry, web | capability_status rendered; unsupported hidden or labelled | **Partial (P4)**: profiles report `experimental`/`planned` availability in API and web selector; engines carry `capability_status` and unverified engines are never routed. Result-studio rendering in Phase 10. |
 | POL-07 | 8 | scenes | label_source persisted and shown | Planned |
 | POL-08 | 9 | exports, web | export dialog copy; manifest present | Planned |
 
@@ -20,12 +20,12 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | ID | Phase(s) | Module(s) | Planned tests | Status |
 |---|---|---|---|---|
 | FR-001 | 2 | identity | auth unit and integration; session revocation | **Done (P2)**: register, verify, login/logout, reset, change password, session list/revoke (16 integration tests). Social login is out of scope. |
-| FR-002 | 2 (retest 3, 4B, 11) | all repositories | tenant isolation suite (read/update/delete/infer) | **Done for Phase 2–3 resources (P3)**: tenant suite extended to uploads, inputs and signed routes (22 request types × 3 project states, mixed-id cases, uniform signed-URL refusal). Re-run in 4B, 11. |
+| FR-002 | 2 (retest 3, 4B, 11) | all repositories | tenant isolation suite (read/update/delete/infer) | **Done for Phase 2–4 resources (P4)**: tenant suite now 23 request types × 3 project states (routing preview added) plus admin-route classification. Re-run in 4B, 11. |
 | FR-003 | 2 | projects | CRUD, archive, delete scheduling | **Done (P3)**: create, list, read, rename, archive/restore, delete (soft + audited); stored files purged after delete (tested, D-41). |
 | FR-004 | 3 | assets, input_qa | upload security fixtures | **Done (P3)**: JPEG/PNG/WebP, size/pixel/frame limits, magic bytes, sandboxed decode (`packages/imaging/tests`, `test_inputs_integration.py`). |
 | FR-005 | 3, 6 | input_qa | role uniqueness, max 4, consistency checks | **Done (P3)**: explicit unique roles (DB index), max 4, single/multi modes, cross-view advisories (tested). Engine-specific view support in Phase 4/6. |
 | FR-006 | 3 | input_qa | QA fixtures: low-res, blur, dark, rotated, duplicate | **Done (P3)**: low-res, blur, dark, rotated, crop, small subject, busy background, blank, duplicate fixtures (tested). Thresholds to recalibrate on BEN-01 (D-38). |
-| FR-007 | 4, 7 | routing, jobs | settings validation | Planned |
+| FR-007 | 4, 7 | routing, jobs | settings validation | **Partial (P4)**: purpose and structure selection validated server-side (enums, compatibility, availability) in the route preview. Job settings in 4B/7. |
 | FR-008 | 4B | jobs | state machine, idempotency, cancel, retry | Planned |
 | FR-009 | 5, 6 | W-inf, engine_registry | adapter contract, metadata capture | Planned |
 | FR-010 | 4B (basic), 7 | W-geo | geometry fixtures | Planned |
@@ -34,9 +34,9 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | FR-013 | 4B, 9 | exports | STL reopen validation, mm scale | Planned |
 | FR-014 | 10 | projects, jobs | history listing | Planned |
 | FR-015 | 4B (basic), 11 | usage | ledger idempotency | Planned |
-| FR-016 | 4, 4B, 11 | admin | admin authz and audit | Planned |
+| FR-016 | 4, 4B, 11 | admin | admin authz and audit | **Partial (P4)**: platform-admin flag (CLI-only grant, D-43), admin engine registry API with 401/403 tests and audit. Job admin in 4B/11. |
 | FR-017 | 10 | web | in-app status | Planned |
-| FR-018 | 2, 4, 11 | audit | audit events emitted | **Partial (P2)**: append-only audit for auth, membership, invitation and project actions. Admin and model actions in 4 and 11. |
+| FR-018 | 2, 4, 11 | audit | audit events emitted | **Partial (P4)**: append-only audit for auth, membership, invitation, project, input and now engine registry (`engine.*`) and platform-admin (`platform_admin.*`) actions with old/new values. Ops actions in 11. |
 
 ## Non-functional
 | ID | Phase(s) | Module(s) | Planned tests | Status |
@@ -65,11 +65,11 @@ Module names refer to `ARCHITECTURE.md` §2. `W-inf` is the inference worker and
 | IN-07 | 3, 4 | input_qa, routing | NEED_MORE_INPUT path | **Partial (P3)**: blocking findings and confirmation state exist before any job; Phase 4 must refuse jobs on unconfirmed inputs. |
 | IN-08 | 3 | input_qa | blocking errors cannot be overridden | **Done (P3)**: only advisory findings can be acknowledged; blocking ones are refused (tested, plus a mutation check). |
 | ENG-01 | 1 (interface), 5 | W-inf | contract tests | **Partial (P1)**: adapter Protocol + mock implementation tested. First real adapter in Phase 5. |
-| ENG-02 | 4 | engine_registry | schema tests | Documented |
-| ENG-03 | 4 | routing | table-driven router tests | Documented |
-| ENG-04 | 4 | routing | disabled/unapproved never chosen | Planned |
-| ENG-05 | 4, 10 | routing, web | manual choice validated server-side | Planned |
-| ENG-06 | 4, 11 | admin, engine_registry | audit and deprecation tests | Planned |
+| ENG-02 | 4 | engine_registry | schema tests | **Done (P4)**: `engines` table with all PB registry fields (plus structures, accepted view roles, in_catalog, revision), DB CHECK constraints, catalogue sync (tested). |
+| ENG-03 | 4 | routing | table-driven router tests | **Done (P4)**: table-driven router tests across all purposes × structures, view counts, poor quality, unknown category, no GPU, licence-blocked, disabled, mock-in-production (`test_routing_policy.py`, 71 tests). |
+| ENG-04 | 4 | routing | disabled/unapproved never chosen | **Done (P4)**: randomised invariant sweep (3,000 registry states) plus DB constraints and service checks: disabled, unapproved, unverified, unimplemented or retired engines are never chosen or enabled. |
+| ENG-05 | 4, 10 | routing, web | manual choice validated server-side | **Partial (P4)**: `preferred_model_id` only reorders eligible engines; an ineligible choice is explained, never honoured (tested). Web manual choice UI in Phase 10. |
+| ENG-06 | 4, 11 | admin, engine_registry | audit and deprecation tests | **Partial (P4)**: every admin edit audited with actor and old/new values; catalogue changes disable and audit; retired engines audited. Deprecation workflow beyond retirement in 11. |
 | ENG-07 | 5 | W-inf | metadata completeness | Planned |
 | ENG-08 | 5 | W-inf, infra | no weights in repo (CI check) | Planned |
 | PUR-01 | 4B, 7, 9 | W-geo, exports | print profile tests | Planned |

@@ -384,3 +384,39 @@ def change_password(
         request_id=uow.request_id,
         details={"other_sessions_revoked": revoked},
     )
+
+
+# --------------------------------------------------------------------------- platform admins
+
+
+def is_platform_admin(db: Session, user_id: uuid.UUID) -> bool:
+    user = db.get(User, user_id)
+    return bool(user is not None and user.status == "active" and user.is_platform_admin)
+
+
+def set_platform_admin(db: Session, email: str, value: bool, *, request_id: str) -> bool:
+    """Grant or revoke platform admin (D-43). Command line only; never exposed over HTTP.
+
+    Returns False when no account has this email. The change is audited.
+    """
+    user = db.execute(select(User).where(User.email == email.strip().lower())).scalar_one_or_none()
+    if user is None:
+        return False
+    if user.is_platform_admin != value:
+        user.is_platform_admin = value
+        audit.record(
+            db,
+            "platform_admin.granted" if value else "platform_admin.revoked",
+            target_type="user",
+            target_id=user.id,
+            request_id=request_id,
+            details={"via": "cli"},
+        )
+    return True
+
+
+def list_platform_admins(db: Session) -> list[str]:
+    rows = db.execute(
+        select(User.email).where(User.is_platform_admin.is_(True)).order_by(User.email)
+    )
+    return list(rows.scalars())

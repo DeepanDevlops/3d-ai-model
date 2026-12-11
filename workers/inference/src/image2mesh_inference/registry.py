@@ -34,3 +34,17 @@ def build_adapters(app_env: str, enabled: list[str]) -> dict[str, Reconstruction
             raise MockAdapterInProductionError(msg)
         adapters[model_id] = adapter
     return adapters
+
+
+class InsufficientVramError(RuntimeError):
+    pass
+
+
+def check_vram(adapters: dict[str, ReconstructionAdapter], gpu_vram_gb: float | None) -> None:
+    """Refuse to start serving an adapter the configured GPU cannot hold."""
+    available = gpu_vram_gb or 0
+    for model_id, adapter in adapters.items():
+        needed = adapter.metadata().min_vram_gb
+        if needed > available:
+            msg = f"{model_id!r} needs {needed} GB of GPU memory; this worker declares {available}"
+            raise InsufficientVramError(msg)

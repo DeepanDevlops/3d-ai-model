@@ -97,6 +97,440 @@
         "title": "EmailRequest",
         "type": "object"
       },
+      "EngineOut": {
+        "properties": {
+          "accepted_view_roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Accepted View Roles",
+            "type": "array"
+          },
+          "adapter": {
+            "title": "Adapter",
+            "type": "string"
+          },
+          "benchmark_scores": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Purpose"
+            },
+            "title": "Benchmark Scores",
+            "type": "object"
+          },
+          "benchmark_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Version"
+          },
+          "capability_status": {
+            "enum": [
+              "verified",
+              "experimental",
+              "unsupported"
+            ],
+            "title": "Capability Status",
+            "type": "string"
+          },
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "commercial_eligibility": {
+            "enum": [
+              "approved",
+              "pending_legal",
+              "blocked",
+              "not_applicable"
+            ],
+            "title": "Commercial Eligibility",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "est_runtime_seconds": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Measured (min, max) wall time, or null when not measured",
+            "title": "Est Runtime Seconds"
+          },
+          "implemented": {
+            "title": "Implemented",
+            "type": "boolean"
+          },
+          "in_catalog": {
+            "title": "In Catalog",
+            "type": "boolean"
+          },
+          "input_modes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Input Modes",
+            "type": "array"
+          },
+          "is_mock": {
+            "title": "Is Mock",
+            "type": "boolean"
+          },
+          "known_limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Known Limitations",
+            "type": "array"
+          },
+          "license_id": {
+            "title": "License Id",
+            "type": "string"
+          },
+          "max_views": {
+            "title": "Max Views",
+            "type": "integer"
+          },
+          "min_input_short_side_px": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Input Short Side Px"
+          },
+          "min_vram_gb": {
+            "title": "Min Vram Gb",
+            "type": "number"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "output_types": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Output Types",
+            "type": "array"
+          },
+          "purposes": {
+            "items": {
+              "$ref": "#/components/schemas/Purpose"
+            },
+            "title": "Purposes",
+            "type": "array"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "structures": {
+            "items": {
+              "$ref": "#/components/schemas/Structure"
+            },
+            "title": "Structures",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "model_id",
+          "version",
+          "adapter",
+          "implemented",
+          "is_mock",
+          "in_catalog",
+          "input_modes",
+          "max_views",
+          "accepted_view_roles",
+          "output_types",
+          "license_id",
+          "enabled",
+          "commercial_eligibility",
+          "capability_status",
+          "purposes",
+          "structures",
+          "categories",
+          "min_vram_gb",
+          "est_runtime_seconds",
+          "min_input_short_side_px",
+          "benchmark_version",
+          "benchmark_scores",
+          "known_limitations",
+          "revision",
+          "updated_at"
+        ],
+        "title": "EngineOut",
+        "type": "object"
+      },
+      "EngineUpdate": {
+        "additionalProperties": false,
+        "description": "Admin-owned fields only. Input modes, max views, view roles, outputs and the licence id\nare facts about the adapter's code and change only with the engine catalogue.",
+        "properties": {
+          "benchmark_scores": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "propertyNames": {
+                  "$ref": "#/components/schemas/Purpose"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Scores"
+          },
+          "benchmark_version": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Version"
+          },
+          "capability_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "verified",
+                  "experimental",
+                  "unsupported"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capability Status"
+          },
+          "categories": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 32,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Categories"
+          },
+          "clear_est_runtime": {
+            "default": false,
+            "title": "Clear Est Runtime",
+            "type": "boolean"
+          },
+          "clear_min_input_short_side": {
+            "default": false,
+            "title": "Clear Min Input Short Side",
+            "type": "boolean"
+          },
+          "commercial_eligibility": {
+            "anyOf": [
+              {
+                "enum": [
+                  "approved",
+                  "pending_legal",
+                  "blocked",
+                  "not_applicable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commercial Eligibility"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          },
+          "est_runtime_seconds": {
+            "anyOf": [
+              {
+                "maxItems": 2,
+                "minItems": 2,
+                "prefixItems": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "integer"
+                  }
+                ],
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Est Runtime Seconds"
+          },
+          "known_limitations": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 20,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Known Limitations"
+          },
+          "min_input_short_side_px": {
+            "anyOf": [
+              {
+                "maximum": 16384.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Input Short Side Px"
+          },
+          "min_vram_gb": {
+            "anyOf": [
+              {
+                "maximum": 1024.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Vram Gb"
+          },
+          "purposes": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Purpose"
+                },
+                "maxItems": 6,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purposes"
+          },
+          "revision": {
+            "description": "The revision you read; stale edits are refused",
+            "minimum": 1.0,
+            "title": "Revision",
+            "type": "integer"
+          },
+          "structures": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Structure"
+                },
+                "maxItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Structures"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "title": "EngineUpdate",
+        "type": "object"
+      },
+      "ExclusionOut": {
+        "properties": {
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonOut"
+            },
+            "title": "Reasons",
+            "type": "array"
+          }
+        },
+        "required": [
+          "model_id",
+          "reasons"
+        ],
+        "title": "ExclusionOut",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -740,6 +1174,30 @@
         "title": "PasswordResetConfirm",
         "type": "object"
       },
+      "ProfilesOut": {
+        "properties": {
+          "purposes": {
+            "items": {
+              "$ref": "#/components/schemas/PurposeOut"
+            },
+            "title": "Purposes",
+            "type": "array"
+          },
+          "structures": {
+            "items": {
+              "$ref": "#/components/schemas/StructureOut"
+            },
+            "title": "Structures",
+            "type": "array"
+          }
+        },
+        "required": [
+          "purposes",
+          "structures"
+        ],
+        "title": "ProfilesOut",
+        "type": "object"
+      },
       "ProjectCreate": {
         "additionalProperties": false,
         "properties": {
@@ -885,6 +1343,149 @@
         "title": "ProjectUpdate",
         "type": "object"
       },
+      "Purpose": {
+        "enum": [
+          "3D_PRINT",
+          "GAMING_REALTIME",
+          "WEBSITE_GLTF",
+          "ANIMATION_RIGGING",
+          "AR_VR",
+          "GENERAL_EDITABLE"
+        ],
+        "title": "Purpose",
+        "type": "string"
+      },
+      "PurposeOut": {
+        "properties": {
+          "availability": {
+            "enum": [
+              "verified",
+              "experimental",
+              "planned"
+            ],
+            "title": "Availability",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/Purpose"
+          },
+          "structures": {
+            "items": {
+              "$ref": "#/components/schemas/Structure"
+            },
+            "title": "Structures",
+            "type": "array"
+          }
+        },
+        "required": [
+          "purpose",
+          "label",
+          "description",
+          "availability",
+          "structures",
+          "note"
+        ],
+        "title": "PurposeOut",
+        "type": "object"
+      },
+      "RankedOut": {
+        "properties": {
+          "benchmark_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Measured score; null when not measured",
+            "title": "Benchmark Score"
+          },
+          "benchmark_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Benchmark Version"
+          },
+          "est_runtime_max_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Est Runtime Max Seconds"
+          },
+          "is_mock": {
+            "title": "Is Mock",
+            "type": "boolean"
+          },
+          "model_id": {
+            "title": "Model Id",
+            "type": "string"
+          },
+          "queue_age_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until the job queue exists",
+            "title": "Queue Age Seconds"
+          }
+        },
+        "required": [
+          "model_id",
+          "benchmark_score",
+          "benchmark_version",
+          "queue_age_seconds",
+          "est_runtime_max_seconds",
+          "is_mock"
+        ],
+        "title": "RankedOut",
+        "type": "object"
+      },
+      "ReasonOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "ReasonOut",
+        "type": "object"
+      },
       "RegisterRequest": {
         "additionalProperties": false,
         "properties": {
@@ -915,6 +1516,132 @@
         ],
         "title": "Role",
         "type": "string"
+      },
+      "RouteDecisionOut": {
+        "properties": {
+          "excluded": {
+            "items": {
+              "$ref": "#/components/schemas/ExclusionOut"
+            },
+            "title": "Excluded",
+            "type": "array"
+          },
+          "fallback": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fallback"
+          },
+          "hidden_exclusions": {
+            "description": "Engines left out of 'excluded' because they are not offered to customers (disabled, unapproved, unverified...). Platform admins see them all.",
+            "title": "Hidden Exclusions",
+            "type": "integer"
+          },
+          "outcome": {
+            "enum": [
+              "ROUTED",
+              "NEED_MORE_INPUT",
+              "UNSUPPORTED",
+              "UNAVAILABLE"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "preview": {
+            "const": true,
+            "default": true,
+            "description": "A preview only: nothing is queued or reserved",
+            "title": "Preview",
+            "type": "boolean"
+          },
+          "primary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Primary"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/Purpose"
+          },
+          "ranked": {
+            "items": {
+              "$ref": "#/components/schemas/RankedOut"
+            },
+            "title": "Ranked",
+            "type": "array"
+          },
+          "reasons": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonOut"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "structure": {
+            "$ref": "#/components/schemas/Structure"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/ReasonOut"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "outcome",
+          "purpose",
+          "structure",
+          "primary",
+          "fallback",
+          "reasons",
+          "warnings",
+          "ranked",
+          "excluded",
+          "hidden_exclusions"
+        ],
+        "title": "RouteDecisionOut",
+        "type": "object"
+      },
+      "RoutePreviewRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "preferred_model_id": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preferred Model Id"
+          },
+          "purpose": {
+            "$ref": "#/components/schemas/Purpose"
+          },
+          "structure": {
+            "$ref": "#/components/schemas/Structure"
+          }
+        },
+        "required": [
+          "purpose",
+          "structure"
+        ],
+        "title": "RoutePreviewRequest",
+        "type": "object"
       },
       "SessionOut": {
         "properties": {
@@ -973,6 +1700,53 @@
         ],
         "title": "Severity",
         "type": "string"
+      },
+      "Structure": {
+        "enum": [
+          "SINGLE_MESH",
+          "SEPARATE_PARTS",
+          "HYBRID_ASSEMBLY",
+          "ARTICULATED_ASSEMBLY"
+        ],
+        "title": "Structure",
+        "type": "string"
+      },
+      "StructureOut": {
+        "properties": {
+          "availability": {
+            "enum": [
+              "verified",
+              "experimental",
+              "planned"
+            ],
+            "title": "Availability",
+            "type": "string"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "structure": {
+            "$ref": "#/components/schemas/Structure"
+          }
+        },
+        "required": [
+          "structure",
+          "label",
+          "description",
+          "availability",
+          "note"
+        ],
+        "title": "StructureOut",
+        "type": "object"
       },
       "SubjectAnalysis": {
         "additionalProperties": false,
@@ -1324,6 +2098,129 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/admin/engines": {
+      "get": {
+        "operationId": "list_engines_api_v1_admin_engines_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/EngineOut"
+                  },
+                  "title": "Response List Engines Api V1 Admin Engines Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Engines",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/engines/{model_id}": {
+      "get": {
+        "operationId": "get_engine_api_v1_admin_engines__model_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9.\\-]*$",
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Engine",
+        "tags": [
+          "admin"
+        ]
+      },
+      "patch": {
+        "operationId": "update_engine_api_v1_admin_engines__model_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "model_id",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 1,
+              "pattern": "^[a-z0-9][a-z0-9.\\-]*$",
+              "title": "Model Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EngineUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EngineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Engine",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/api/v1/assets/{asset_id}/content": {
       "get": {
         "operationId": "get_asset_content_api_v1_assets__asset_id__content_get",
@@ -2307,6 +3204,59 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/routing/preview": {
+      "post": {
+        "operationId": "preview_api_v1_projects__project_id__routing_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoutePreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteDecisionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview",
+        "tags": [
+          "routing"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/uploads": {
       "post": {
         "operationId": "start_upload_api_v1_projects__project_id__uploads_post",
@@ -2420,6 +3370,27 @@
         "summary": "Complete Upload",
         "tags": [
           "inputs"
+        ]
+      }
+    },
+    "/api/v1/routing/profiles": {
+      "get": {
+        "operationId": "profiles_api_v1_routing_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfilesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Profiles",
+        "tags": [
+          "routing"
         ]
       }
     },

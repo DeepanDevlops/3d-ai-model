@@ -7,12 +7,8 @@ APP_ENV=production.
 
 from __future__ import annotations
 
-from image2mesh_contracts import (
-    AdapterMetadata,
-    CapabilityStatus,
-    CommercialEligibility,
-    InputMode,
-)
+from image2mesh_contracts import AdapterMetadata
+from image2mesh_contracts.engines import MOCK_CUBE
 from image2mesh_inference.adapters.base import (
     GenerationRequest,
     RawMesh,
@@ -48,22 +44,12 @@ _FACES: tuple[tuple[int, int, int], ...] = (
 
 
 class MockCubeAdapter:
-    MODEL_ID = "mock-cube"
+    MODEL_ID = MOCK_CUBE.model_id
 
     def metadata(self) -> AdapterMetadata:
-        return AdapterMetadata(
-            model_id=self.MODEL_ID,
-            version="1",
-            is_mock=True,
-            input_modes=(InputMode.SINGLE_IMAGE,),
-            max_views=1,
-            capability_status=CapabilityStatus.VERIFIED,
-            license_id="internal-test-fixture",
-            commercial_eligibility=CommercialEligibility.NOT_APPLICABLE,
-            min_vram_gb=0,
-            output_types=("mesh",),
-            known_limitations=("Not AI. Always returns a unit cube. Development and tests only.",),
-        )
+        # Declared once in the shared engine catalogue, so the control plane routes on the
+        # same facts this adapter enforces.
+        return MOCK_CUBE.metadata
 
     def validate_capabilities(self, request: GenerationRequest) -> Rejection | None:
         if len(request.images) == 0:

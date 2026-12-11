@@ -1,5 +1,18 @@
 # Changelog
 
+## [Phase 4] — 2026-12-11
+### Added
+- Contracts 0.3.0: `Purpose` (6) and `Structure` (4) enums; `EngineSpec` and `ENGINE_CATALOG` (`mock-cube`, `trellis-image-large` as a disabled, unimplemented candidate); `WorkerHeartbeat.gpu_vram_gb`; schema `engine_spec`.
+- `engine_registry` module: `engines` table (migration `0003`) with DB CHECK constraints for the enable rules; catalogue sync (`python -m image2mesh_api.maintenance sync-engines`, run by `bash scripts/dev.sh migrate` and the smoke test); platform-admin API `GET/PATCH /api/v1/admin/engines[/{model_id}]` with optimistic locking and audit (D-45).
+- Platform admins: `users.is_platform_admin`, granted only by `python -m image2mesh_api.admin_cli grant|revoke|list` (D-43).
+- `routing` module: purpose/structure profiles with honest availability (D-44), pure router with outcomes ROUTED / NEED_MORE_INPUT / UNSUPPORTED / UNAVAILABLE (D-46), `GET /api/v1/routing/profiles`, `POST /api/v1/projects/{id}/routing/preview` (preview only, D-47).
+- Inference worker: `WORKER_GPU_VRAM_GB`, refuses adapters larger than its GPU, advertises VRAM in heartbeats (D-48). The mock adapter's metadata now comes from the shared catalogue.
+- Web: purpose/structure selector with route explanation on the project page.
+- Tests: 71 router tests (table-driven + randomised invariant sweep), 37 registry/admin/preview integration tests, catalogue/worker consistency and VRAM tests, tenant suite extended (routing preview, admin-route classification), web routing helper tests. Decisions D-43 to D-48.
+### Changed
+- `DependencyProbes` gains `inference_workers()`.
+- Standalone commands (`maintenance`, `admin_cli`) load every table model so cross-module foreign keys resolve.
+
 ## [Phase 3] — 2026-12-10
 ### Added
 - Secure image upload: signed single-use PUT URLs, quarantine, size checks; local `ObjectStore` with server-generated keys (D-35).

@@ -39,6 +39,12 @@ All primary keys are random UUIDv4, so ids reveal nothing about other tenants' r
 
 All four carry `workspace_id` and `project_id` (RESTRICT foreign keys), like every tenant table.
 
+## Implemented tables (Phase 4, migration `0003`)
+| Table | Purpose and key rules |
+|---|---|
+| engines | One row per reconstruction engine, keyed by `model_id`. **Code-owned** columns (version, adapter, implemented, is_mock, input_modes, max_views, accepted_view_roles, output_types, license_id, in_catalog) are copied from the shared catalogue by `python -m image2mesh_api.maintenance sync-engines`. **Admin-owned** columns (enabled, commercial_eligibility, capability_status, purposes, structures, categories, min_vram_gb, measured runtime, min input resolution, benchmark_version + scores, known_limitations) change only through the audited admin API. `revision` for optimistic locking. CHECK constraints: an enabled engine must be in the catalogue, implemented and verified, and a real engine must also be licence-approved with a recorded benchmark; `is_mock` ⇔ `mock-` id ⇔ `not_applicable` eligibility. Global, not tenant data. |
+| users.is_platform_admin | New column (default false). Set only by `python -m image2mesh_api.admin_cli` (D-43). |
+
 ## Planned entities (PRD §9, extended by PB)
 | Entity | Key fields | Phase |
 |---|---|---|

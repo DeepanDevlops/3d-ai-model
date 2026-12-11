@@ -1,0 +1,256 @@
+{
+  "$defs": {
+    "AdapterMetadata": {
+      "additionalProperties": false,
+      "properties": {
+        "capability_status": {
+          "$ref": "#/$defs/CapabilityStatus"
+        },
+        "commercial_eligibility": {
+          "$ref": "#/$defs/CommercialEligibility"
+        },
+        "input_modes": {
+          "items": {
+            "$ref": "#/$defs/InputMode"
+          },
+          "minItems": 1,
+          "title": "Input Modes",
+          "type": "array"
+        },
+        "is_mock": {
+          "title": "Is Mock",
+          "type": "boolean"
+        },
+        "known_limitations": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "title": "Known Limitations",
+          "type": "array"
+        },
+        "license_id": {
+          "minLength": 1,
+          "title": "License Id",
+          "type": "string"
+        },
+        "max_views": {
+          "maximum": 6,
+          "minimum": 1,
+          "title": "Max Views",
+          "type": "integer"
+        },
+        "min_vram_gb": {
+          "minimum": 0,
+          "title": "Min Vram Gb",
+          "type": "number"
+        },
+        "model_id": {
+          "maxLength": 100,
+          "minLength": 1,
+          "title": "Model Id",
+          "type": "string"
+        },
+        "output_types": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Output Types",
+          "type": "array"
+        },
+        "version": {
+          "minLength": 1,
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "model_id",
+        "version",
+        "is_mock",
+        "input_modes",
+        "max_views",
+        "capability_status",
+        "license_id",
+        "commercial_eligibility",
+        "min_vram_gb",
+        "output_types"
+      ],
+      "title": "AdapterMetadata",
+      "type": "object"
+    },
+    "CapabilityStatus": {
+      "enum": [
+        "verified",
+        "experimental",
+        "unsupported"
+      ],
+      "title": "CapabilityStatus",
+      "type": "string"
+    },
+    "CommercialEligibility": {
+      "enum": [
+        "approved",
+        "pending_legal",
+        "blocked",
+        "not_applicable"
+      ],
+      "title": "CommercialEligibility",
+      "type": "string"
+    },
+    "EngineDefaults": {
+      "additionalProperties": false,
+      "description": "Initial values of the admin-owned fields. Never overwrite a row that already exists.",
+      "properties": {
+        "categories": {
+          "default": [
+            "any"
+          ],
+          "items": {
+            "type": "string"
+          },
+          "title": "Categories",
+          "type": "array"
+        },
+        "est_runtime_seconds": {
+          "anyOf": [
+            {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Measured (min, max) wall time. None until measured.",
+          "title": "Est Runtime Seconds"
+        },
+        "min_input_short_side_px": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Min Input Short Side Px"
+        },
+        "purposes": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Purpose"
+          },
+          "title": "Purposes",
+          "type": "array"
+        },
+        "structures": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Structure"
+          },
+          "title": "Structures",
+          "type": "array"
+        }
+      },
+      "title": "EngineDefaults",
+      "type": "object"
+    },
+    "InputMode": {
+      "enum": [
+        "single_image",
+        "multi_view"
+      ],
+      "title": "InputMode",
+      "type": "string"
+    },
+    "Purpose": {
+      "enum": [
+        "3D_PRINT",
+        "GAMING_REALTIME",
+        "WEBSITE_GLTF",
+        "ANIMATION_RIGGING",
+        "AR_VR",
+        "GENERAL_EDITABLE"
+      ],
+      "title": "Purpose",
+      "type": "string"
+    },
+    "Structure": {
+      "enum": [
+        "SINGLE_MESH",
+        "SEPARATE_PARTS",
+        "HYBRID_ASSEMBLY",
+        "ARTICULATED_ASSEMBLY"
+      ],
+      "title": "Structure",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "accepted_view_roles": {
+      "default": [],
+      "description": "Multi-view only: the view roles the model consumes",
+      "items": {
+        "enum": [
+          "front",
+          "back",
+          "left",
+          "right",
+          "top",
+          "bottom"
+        ],
+        "type": "string"
+      },
+      "title": "Accepted View Roles",
+      "type": "array"
+    },
+    "adapter": {
+      "description": "Worker adapter key",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "title": "Adapter",
+      "type": "string"
+    },
+    "defaults": {
+      "$ref": "#/$defs/EngineDefaults",
+      "default": {
+        "categories": [
+          "any"
+        ],
+        "est_runtime_seconds": null,
+        "min_input_short_side_px": null,
+        "purposes": [],
+        "structures": []
+      }
+    },
+    "implemented": {
+      "description": "An adapter for it exists in the inference worker",
+      "title": "Implemented",
+      "type": "boolean"
+    },
+    "metadata": {
+      "$ref": "#/$defs/AdapterMetadata"
+    }
+  },
+  "required": [
+    "metadata",
+    "adapter",
+    "implemented"
+  ],
+  "title": "EngineSpec",
+  "type": "object"
+}

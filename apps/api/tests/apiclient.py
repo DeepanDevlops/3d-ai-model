@@ -11,8 +11,12 @@ from typing import Any
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx2 import Response
+from sqlalchemy.orm import Session
 
+from image2mesh_api.db import make_engine
 from image2mesh_api.mail import MailMessage
+from image2mesh_api.modules.engine_registry import service as engines
+from image2mesh_api.modules.identity import service as identity
 
 PASSWORD = "correct horse battery staple"
 _TOKEN = re.compile(r"token=([A-Za-z0-9_-]{43})")
@@ -160,3 +164,24 @@ def upload_image(
     return user.post(
         f"/api/v1/projects/{project_id}/uploads/{ticket['upload_id']}/complete", json=body
     )
+
+
+def set_platform_admin(db_url: str, email: str, value: bool = True) -> None:
+    """Tests only: what ``python -m image2mesh_api.admin_cli grant`` does."""
+    engine = make_engine(db_url)
+    try:
+        with Session(engine) as db:
+            assert identity.set_platform_admin(db, email, value, request_id="test")
+            db.commit()
+    finally:
+        engine.dispose()
+
+
+def sync_engines(db_url: str, *, production: bool = False) -> None:
+    engine = make_engine(db_url)
+    try:
+        with Session(engine) as db:
+            engines.sync_catalog(db, production=production, request_id="test")
+            db.commit()
+    finally:
+        engine.dispose()

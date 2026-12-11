@@ -21,6 +21,14 @@ Untrusted images (parser exploits, decompression bombs), untrusted model output 
 ## Agent rules
 Claude Code must not change model licences, security boundaries or retention policy without explicit user review (PRD §15.1).
 
+## Phase 4 state
+- **Platform admins (D-43):** a separate `users.is_platform_admin` flag, unrelated to workspace roles. It can be granted or revoked only from the command line on a trusted host (`python -m image2mesh_api.admin_cli grant|revoke|list`), never over HTTP, so no web session can create another admin. Each change is audited. The flag is re-read on every request, so revocation is immediate (tested).
+- **Admin routes:** anonymous → 401, signed-in non-admin → 403 `ADMIN_REQUIRED` *before* any lookup, identical for real and made-up engine ids (tested). Every engine edit is audited with actor and old/new values; stale edits are refused by revision.
+- **Defence in depth for engine approval:** the service refuses to enable an engine that fails the onboarding rules, and database CHECK constraints refuse the same states even for manual SQL (tested). Code-owned capability facts (input modes, max views) cannot be edited through the API, so an admin cannot make a single-view engine claim multi-view.
+- **Mocks:** refused by the worker in production (Phase 1), never synced into a production registry (retired if present), never enabled in production, and never routed in production (tested at each layer).
+- **Routing preview** needs view permission on the project (added to the tenant suite: now 23 request types × 3 project states). It writes nothing. Operator-only registry state (disabled, unapproved, unverified engines) is hidden from non-admins.
+- **Worker GPU capacity** comes from heartbeats in Redis. A worker's declared VRAM is trusted operator configuration; workers still hold no DB credentials (D-22). If Redis cannot be read the router answers `UNAVAILABLE`, it never guesses capacity.
+
 ## Phase 3 state
 - **Untrusted image decoding is isolated (IN-01, SEC-02):** a separate `python -I` process with an empty environment (no secrets or DB URL), CPU and file-size rlimits (address-space limit on Linux only), 30 s timeout and 2 concurrent slots (D-36). Order of checks: size → magic bytes → header pixel count (decompression bomb, tested with a 400 MP PNG) → frame count → decode. Pillow's own bomb guard is set to the same limit and its warning is treated as an error.
 - **Metadata:** originals are kept byte for byte (download only as attachment); normalized copies and thumbnails carry no EXIF/GPS/XMP/ICC (tested).

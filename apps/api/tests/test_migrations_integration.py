@@ -23,6 +23,7 @@ EXPECTED_TABLES = {
     "audit_events",
     "auth_sessions",
     "email_tokens",
+    "engines",
     "input_images",
     "input_sets",
     "projects",

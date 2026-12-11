@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 from image2mesh_contracts import (
     AdapterMetadata,
+    EngineSpec,
     ErrorEnvelope,
     HealthReport,
     ImageAnalysis,
@@ -24,6 +25,7 @@ from image2mesh_contracts import (
 SCHEMA_DIR = Path(__file__).resolve().parent.parent / "packages" / "contracts" / "schemas"
 MODELS: dict[str, type[BaseModel]] = {
     "adapter_metadata": AdapterMetadata,
+    "engine_spec": EngineSpec,
     "error_envelope": ErrorEnvelope,
     "health_report": HealthReport,
     "image_analysis": ImageAnalysis,

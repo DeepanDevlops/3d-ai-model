@@ -29,7 +29,7 @@ from image2mesh_common.worker_runtime import (
 )
 from image2mesh_contracts import WorkerKind
 from image2mesh_inference import __version__
-from image2mesh_inference.registry import build_adapters
+from image2mesh_inference.registry import build_adapters, check_vram
 
 logger = logging.getLogger(__name__)
 
@@ -42,6 +42,9 @@ class InferenceSettings(BaseSettings):
     redis_url: SecretStr
     worker_id: str = Field(default_factory=default_worker_id)
     enabled_adapters: list[str] = Field(default_factory=lambda: ["mock-cube"])
+    # GPU memory (GB) this worker can give one job; unset means CPU only. Declared by the
+    # operator, advertised in heartbeats, and used by the router's capacity check.
+    worker_gpu_vram_gb: float | None = Field(default=None, ge=0)
     heartbeat_interval_seconds: float = Field(default=5, gt=0)
     heartbeat_ttl_seconds: int = Field(default=15, gt=0)
 
@@ -54,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     settings = InferenceSettings()
     configure_logging("inference-worker", settings.log_level)
     adapters = build_adapters(settings.app_env, settings.enabled_adapters)
+    check_vram(adapters, settings.worker_gpu_vram_gb)
     client = Redis.from_url(settings.redis_url.get_secret_value(), socket_connect_timeout=3)
     client.ping()
     logger.info(
@@ -71,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
         version=__version__,
         started_at=utc_now(),
         adapters=tuple(sorted(adapters)),
+        gpu_vram_gb=settings.worker_gpu_vram_gb,
     )
     timing = HeartbeatTiming(settings.heartbeat_interval_seconds, settings.heartbeat_ttl_seconds)
     run_heartbeat_loop(client, identity, timing, stop)

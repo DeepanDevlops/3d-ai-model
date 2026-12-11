@@ -7,8 +7,8 @@ Phase order follows the Playbook (D-01), with one proposed insertion, Phase 4B (
 | 0 | Architecture lock | Docs, ADRs, traceability, verification script | Docs consistent; PASS report; **user approval** | 0 (minus GPU run, D-02) |
 | 1 | Monorepo skeleton | apps/web, apps/api, workers/inference, workers/geometry, packages/contracts, infra/docker, CI, health endpoints, structured logging, mock adapters (dev-only) | Clean-checkout start; lint, types and tests green; no secrets tracked. **PASS (Phase 1 report)** | part of 1 |
 | 2 | Identity, workspaces, projects | Auth, roles, projects, audit, migrations | Tenant isolation proven, including the existence-inference check. **PASS (Phase 2 report)** | 1 |
-| 3 | Upload and input intelligence | Upload auth, validation, QA, view labels, review UI | All bad-input fixtures handled; signed URL expiry tested | 1 |
-| 4 | Purpose profiles and engine registry | Profiles, structures, registry, router, admin registry with audit | Table-driven routing tests; never routes disabled/unapproved | — |
+| 3 | Upload and input intelligence | Upload auth, validation, QA, view labels, review UI | All bad-input fixtures handled; signed URL expiry tested. **PASS (Phase 3 report)** | 1 |
+| 4 | Purpose profiles and engine registry | Profiles, structures, registry, router, admin registry with audit | Table-driven routing tests; never routes disabled/unapproved. **PASS (Phase 4 report)** | — |
 | **4B** | **Job orchestration and mock vertical slice** (proposed) | State machine, leases, retries, DLQ, idempotency, mock adapter, sample-mesh geometry, basic print checks, preview, STL download | PRD §17.1 acceptance test passes without a GPU | 2 |
 | 5 | First real single-view adapter | One licensed model: **TRELLIS-image-large** (ADR-0011), separate env, metadata capture | Repeatability, failure modes, MODEL_EVALUATION report. **Entry: approved free-GPU spike (D-02).** | 3 |
 | 6 | True multi-view | Genuine multi-view adapter. TRELLIS multi-image is experimental only (ADR-0009 update), so the candidate is to be decided before Phase 6 | Multi-view behaviour demonstrated vs single-view baseline | 3 |

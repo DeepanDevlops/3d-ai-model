@@ -11,6 +11,12 @@ from image2mesh_contracts.adapter import (
     CommercialEligibility,
     InputMode,
 )
+from image2mesh_contracts.engines import (
+    ENGINE_CATALOG,
+    EngineDefaults,
+    EngineSpec,
+    catalog_by_id,
+)
 from image2mesh_contracts.errors import ErrorBody, ErrorEnvelope
 from image2mesh_contracts.health import ComponentHealth, HealthReport, HealthStatus
 from image2mesh_contracts.imaging import (
@@ -23,16 +29,21 @@ from image2mesh_contracts.imaging import (
     SubjectAnalysis,
     SubjectCategory,
 )
+from image2mesh_contracts.profiles import ANY_CATEGORY, Purpose, Structure
 from image2mesh_contracts.worker import WorkerHeartbeat, WorkerKind
 
-CONTRACTS_VERSION = "0.2.0"
+CONTRACTS_VERSION = "0.3.0"
 
 __all__ = [
+    "ANY_CATEGORY",
     "CONTRACTS_VERSION",
+    "ENGINE_CATALOG",
     "AdapterMetadata",
     "CapabilityStatus",
     "CommercialEligibility",
     "ComponentHealth",
+    "EngineDefaults",
+    "EngineSpec",
     "ErrorBody",
     "ErrorEnvelope",
     "Fingerprint",
@@ -42,10 +53,13 @@ __all__ = [
     "ImageMetrics",
     "ImageRejection",
     "InputMode",
+    "Purpose",
     "QAIssue",
     "Severity",
+    "Structure",
     "SubjectAnalysis",
     "SubjectCategory",
     "WorkerHeartbeat",
     "WorkerKind",
+    "catalog_by_id",
 ]

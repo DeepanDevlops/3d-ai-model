@@ -22,7 +22,13 @@ from redis import Redis
 from image2mesh_api import __version__
 from image2mesh_api.config import Settings
 from image2mesh_common.heartbeat import read_heartbeats
-from image2mesh_contracts import ComponentHealth, HealthReport, HealthStatus, WorkerKind
+from image2mesh_contracts import (
+    ComponentHealth,
+    HealthReport,
+    HealthStatus,
+    WorkerHeartbeat,
+    WorkerKind,
+)
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/v1/health", tags=["health"])
@@ -32,6 +38,7 @@ class DependencyProbes(Protocol):
     def check_database(self) -> None: ...
     def check_redis(self) -> None: ...
     def worker_kinds_alive(self) -> set[WorkerKind]: ...
+    def inference_workers(self) -> list[WorkerHeartbeat]: ...
 
 
 @dataclass(frozen=True)
@@ -63,6 +70,13 @@ class LiveProbes:
         client = self._redis()
         try:
             return {hb.kind for hb in read_heartbeats(client)}
+        finally:
+            client.close()
+
+    def inference_workers(self) -> list[WorkerHeartbeat]:
+        client = self._redis()
+        try:
+            return [hb for hb in read_heartbeats(client) if hb.kind is WorkerKind.INFERENCE]
         finally:
             client.close()
 
