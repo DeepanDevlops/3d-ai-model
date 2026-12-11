@@ -22,14 +22,14 @@ Status: **licence reviewed; not yet run on a GPU by this project.** Every "measu
 | diff-gaussian-rasterization (mip-splatting) | Inria/MPII Gaussian-Splatting licence: research only | **no** | **no**: Gaussian rendering only |
 | diffoctreerast | derived from the Inria licence: research only | **no** | **no**: radiance-field rendering only |
 | FlexiCubes (TRELLIS uses a fork) | upstream nv-tlabs: Apache-2.0 | yes upstream | **yes** (mesh extraction). The fork's own licence file is **not yet read** |
-| kaolin | Apache-2.0 | yes | not installed |
+| kaolin 0.18.0 | Apache-2.0 | yes | **yes**: the FlexiCubes fork imports it (found on the first Colab run, 2026-12-11) |
 | DINOv2 (fetched by `torch.hub` at first run) | **not yet read** for the exact weights | ? | yes (image encoder) |
 | rembg + `u2net` weights (background removal) | rembg MIT; `u2net` weights **not yet read** | ? | yes (pre-processing) |
 | spconv, xformers, torch | Apache-2.0 / BSD | yes | yes |
 
 **Decision (D-54):** integrate the geometry-only path. The setup script does not install the three non-commercial packages, and the worker refuses to start if any of them is importable or gets loaded. **Commercial eligibility stays `pending_legal`** until the FlexiCubes fork, DINOv2 and `u2net` licences are confirmed and a lawyer agrees. The engine cannot be enabled before then (DB constraint + admin API).
 
-The source review found that importing `trellis.pipelines` loads torch, torchvision, PIL, rembg, transformers, open3d, plyfile, utils3d, easydict and FlexiCubes, and none of the three non-commercial packages. This was read from the code, not run; the GPU spike proves it (the worker checks `sys.modules` after loading and after every run).
+The source review found that importing `trellis.pipelines` loads torch, torchvision, PIL, rembg, transformers, open3d, plyfile, utils3d, easydict and FlexiCubes, and none of the three non-commercial packages. It missed that FlexiCubes imports kaolin (Apache-2.0, commercial use allowed); the first Colab run showed it. This was read from the code, not run; the GPU spike proves it (the worker checks `sys.modules` after loading and after every run).
 
 ## Hardware (vendor statements, not our measurements)
 NVIDIA GPU with ≥ 16 GB, tested by the vendor on A100/A6000, Linux only. We use xformers instead of flash-attn (`ATTN_BACKEND=xformers`) and spconv for sparse convolution.

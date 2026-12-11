@@ -4,7 +4,7 @@
 #
 # Deliberately NOT installed (non-commercial licences, docs/MODEL_EVALUATION.md):
 #   nvdiffrast, diffoctreerast, mip-splatting diff-gaussian-rasterization.
-# Also not installed (not needed for mesh output): kaolin, flash-attn (xformers is used).
+# Also not installed: flash-attn (xformers is used). kaolin IS installed: FlexiCubes imports it.
 # The worker refuses to start if any of the first three is importable.
 set -euo pipefail
 
@@ -45,9 +45,13 @@ PIP=("$PY" -m pip install)
 "${PIP[@]}" torch==2.4.0 torchvision==0.19.0 --index-url https://download.pytorch.org/whl/cu118
 "${PIP[@]}" xformers==0.0.27.post2 --index-url https://download.pytorch.org/whl/cu118
 "${PIP[@]}" spconv-cu118
+# TRELLIS's FlexiCubes fork imports kaolin (Apache-2.0). NVIDIA's wheel index for exactly
+# torch 2.4.0 + CUDA 11.8 (TRELLIS's setup.sh uses the cu121 index; cu118 matches this env).
+"${PIP[@]}" kaolin==0.18.0 -f https://nvidia-kaolin.s3.us-east-2.amazonaws.com/torch-2.4.0_cu118.html
 # The subset of TRELLIS "--basic" that the image pipeline imports. Unpinned upstream: the
 # resolved versions are recorded by `pip freeze` below and pinned after the spike.
-"${PIP[@]}" pillow tqdm easydict scipy ninja rembg onnxruntime trimesh open3d transformers \
+# transformers is pinned: newer releases need torch >= 2.6 and switch themselves off on 2.4.
+"${PIP[@]}" pillow tqdm easydict scipy ninja rembg onnxruntime trimesh open3d transformers==4.46.3 \
   plyfile huggingface_hub safetensors \
   "git+https://github.com/EasternJournalist/utils3d.git@9a4eb15e4021b67b12c460c7057d642626897ec8"
 # Image2Mesh packages (contracts, common, inference worker).
